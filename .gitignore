@@ -185,3 +185,10 @@ tempCodeRunnerFile.py
 
 # PyCharm (uncomment to ignore the whole folder; see JetBrains.gitignore)
 # .idea/
+
+# =============================================================================
+# RAG local cache and vector artifacts
+# =============================================================================
+rag/cache/
+*.npy
+*.index
