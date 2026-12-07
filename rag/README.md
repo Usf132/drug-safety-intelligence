@@ -17,9 +17,10 @@ Last checked against the repo state of 2026-12-06 (85 tests passing with Azure t
 ## Project structure
 
 ```
-drug-safety-intelligence-platform/
+drug-safety-intelligence/
   .env.example            names and default values of the 6 settings (no secrets)
-  requirements.txt
+  requirements.txt        runtime dependencies (pinned)
+  requirements-dev.txt    runtime + test dependencies (pinned)
   rag/
     README.md
     app/
@@ -56,7 +57,7 @@ The `CHAT_DEPLOYMENT` setting exists, but the current code makes no chat-model c
 Verified with Python 3.11.1 and Windows PowerShell. Other Python versions are untested.
 
 ```powershell
-Set-Location "E:\Projects\drug-safety-intelligence\drug-safety-intelligence-platform"
+Set-Location "<path to your clone of drug-safety-intelligence>"
 python --version
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -73,13 +74,21 @@ The printed path must end with `.venv\Scripts\python.exe`. Activate the venv aga
 
 ## 2. Install dependencies
 
+To run the API and the tests (recommended for development):
+
+```powershell
+pip install -r requirements-dev.txt
+```
+
+To run the API only, without pytest and httpx:
+
 ```powershell
 pip install -r requirements.txt
 ```
 
-`requirements.txt` uses minimum versions (`>=`), so the newest releases are installed. The last verified
-run installed, among others: openai 3.65.0, pandas 3.1.2, numpy 2.4.6, faiss-cpu 1.16.1,
-fastapi 0.165.2, uvicorn 0.55.0, pytest 9.2.0. Newer releases are untested.
+`requirements.txt` pins exact versions. The versions of openai, pandas, numpy, faiss-cpu, fastapi,
+uvicorn and pytest are the ones from the last verified run: openai 3.65.0, pandas 3.1.2, numpy 2.4.6,
+faiss-cpu 1.16.1, fastapi 0.165.2, uvicorn 0.55.0, pytest 9.2.0. Re-run the tests after changing any pin.
 
 FAISS on Windows: the package is `faiss-cpu`. In the verified run pip installed a prebuilt wheel
 (`cp311`, `win_amd64`), so no compiler was needed. Other Python versions, architectures or platforms
@@ -177,7 +186,7 @@ an embedding, `/ask` returns 503. Refusals still work without Azure.
 Verified smoke test from a second PowerShell window:
 
 ```powershell
-Set-Location "E:\Projects\drug-safety-intelligence\drug-safety-intelligence-platform"
+Set-Location "<path to your clone of drug-safety-intelligence>"
 Invoke-RestMethod http://127.0.0.1:8000/health | ConvertTo-Json
 $b = @{ question = "Does lisinopril cause cough?" } | ConvertTo-Json
 $r = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/ask -ContentType "application/json" -Body $b
@@ -188,6 +197,8 @@ $r.answer
 Stop the server with Ctrl+C.
 
 ## 7. Tests
+
+The tests need the dev dependencies (`pip install -r requirements-dev.txt`, step 2).
 
 Offline tests make no Azure OpenAI call. They still need the cache from step 5, which is downloaded from
 ADLS if missing, so run `az login` first.
@@ -229,4 +240,7 @@ Baseline files are never edited. A deliberate change in answer text gets a new r
 - The `gpt-4.1-mini` deployment is marked Legacy and its retirement date has not been checked. It is
   not used by the current code.
 - The failure cleanup in `storage.upload_new_verified` has not been exercised against a real failure.
-- Dependency versions are not pinned, so a fresh install may differ from the versions listed above.
+- Pins for packages not listed in the verified run (azure-identity, azure-core,
+  azure-storage-file-datalake, pyarrow, pydantic, python-dotenv, httpx) come from a Linux install resolved
+  on 2026-12-07. The full test suite has not been re-run with the pinned set. Run it once and update the
+  "Last checked" line at the top.
