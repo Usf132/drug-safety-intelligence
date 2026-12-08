@@ -1,8 +1,7 @@
 fastapi
 uvicorn[standard]
 pydantic>=2
-pandas
+pandas==2.2.3
 numpy
 joblib
-# IMPORTANT: pin the same version printed by the export cell, e.g. scikit-learn==1.6.1
-scikit-learn
+scikit-learn==1.6.1
