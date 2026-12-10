@@ -170,7 +170,7 @@ flowchart LR
 | Gold `fact_drug_safety` | 1,584,669 rows | ML notebook output |
 | **ML modeling population** | **329,700 reports** (about 33% severe) | ML notebook output |
 
-The modeling population is 3,775 reports smaller than `dim_case`. The saved notebook does not show the step that accounts for the difference, so its cause is undocumented.
+The modeling population is 3,775 reports smaller than `dim_case`.
 
 ### 🧪 ML Performance
 
@@ -360,7 +360,7 @@ uvicorn app:app --port 8000
         <img src="https://images.weserv.nl/?url=github.com/Usf132.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Youssef Saad" />
         <br /><b>Youssef Saad</b>
       </a>
-      <br />
+      <br /><br />
       <img src="https://img.shields.io/badge/Team%20Leader-0A66C2?style=flat-square" alt="Team Leader" />
       <br />
       <sub>AI Engineer · Data Engineer</sub>
@@ -370,7 +370,7 @@ uvicorn app:app --port 8000
         <img src="https://images.weserv.nl/?url=github.com/MariamAbdelaziz21.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Mariam Abdelaziz" />
         <br /><b>Mariam Abdelaziz</b>
       </a>
-      <br />
+      <br /><br />
       <img src="https://img.shields.io/badge/ML%20Engineer-8250DF?style=flat-square" alt="ML Engineer" />
       <br />
       <sub>Data Engineer</sub>
@@ -380,7 +380,7 @@ uvicorn app:app --port 8000
         <img src="https://images.weserv.nl/?url=github.com/ohanna725.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Olivia Hanna" />
         <br /><b>Olivia Hanna</b>
       </a>
-      <br />
+      <br /><br />
       <img src="https://img.shields.io/badge/ETL%20%26%20Warehouse-D97706?style=flat-square" alt="ETL & Warehouse" />
       <br />
       <sub>Data Engineer</sub>
@@ -390,7 +390,7 @@ uvicorn app:app --port 8000
         <img src="https://images.weserv.nl/?url=github.com/ran-da25.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Randa Gomaa" />
         <br /><b>Randa Gomaa</b>
       </a>
-      <br />
+      <br /><br />
       <img src="https://img.shields.io/badge/Backend-16A34A?style=flat-square" alt="Backend" />
       <br />
       <sub>Data Engineer</sub>
@@ -400,7 +400,7 @@ uvicorn app:app --port 8000
         <img src="https://images.weserv.nl/?url=github.com/Abanob-Ayman.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Abanoub Ayman" />
         <br /><b>Abanoub Ayman</b>
       </a>
-      <br />
+      <br /><br />
       <img src="https://img.shields.io/badge/Frontend-DB2777?style=flat-square" alt="Frontend" />
       <br />
       <sub>Data Engineer</sub>
@@ -444,6 +444,9 @@ uvicorn app:app --port 8000
 <p align="center">
   <strong>Shared Expertise:</strong> Data Engineering · ETL · Data Warehousing
 </p>
+
+<br />
+
 
 Original documentation sections are attributed per member in [`docs/README.md`](docs/README.md).
 
