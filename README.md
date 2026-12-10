@@ -149,8 +149,6 @@ flowchart LR
 | ⚙️ **Backend & API** | FastAPI, Uvicorn, Pydantic, pytest, httpx |
 | ☁️ **Cloud & Infrastructure** | Azure Data Lake Storage Gen2, Azure OpenAI, `DefaultAzureCredential` (no stored keys), Docker (severity service only) |
 
-> **Outside the repository:** the team reports provisioning a Synapse workspace, a container registry and an App Service on Azure; `stored_procedures.sql` references a Synapse workspace identity. No deployment configuration for these exists in this repository.
-
 <p align="right"><a href="#top">↑ Back to top</a></p>
 
 ---
@@ -342,7 +340,7 @@ uvicorn app:app --port 8000
 - UC5/UC6 analytical findings do not exist yet.
 - Neither API has authentication; the RAG service has no CORS setup or deployment configuration.
 - The web application is not yet in this repository. Notebooks are Colab-specific, and SQL scripts were not verified against a live database.
-- [`docs/documentation.pdf`](docs/documentation.pdf) describes the original plan, which differs from the implementation in places.
+- [`docs/planning_documentation.pdf`](docs/planning_documentation.pdf) describes the original plan, which differs from the implementation in places.
 
 > Outputs are informational and are **not medical advice**.
 
