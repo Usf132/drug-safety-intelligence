@@ -1,3 +1,5 @@
+<a id="top"></a>
+
 <div align="center">
 
 <img src="assets/cover.png" alt="Curelytics: Is Your Cure Truly Secure?" width="100%" />
@@ -17,6 +19,23 @@ An end-to-end drug-safety platform: a Bronze → Silver → Gold data lake built
 ![License](https://img.shields.io/badge/License-MIT-14B8A6?style=flat-square&labelColor=0B1F3A)
 
 **Digital Egypt Pioneers Initiative (DEPI) · Graduation Project**
+
+<p align="center">
+  <a href="#-about-curelytics">About</a> ·
+  <a href="#-system-architecture">Architecture</a> ·
+  <a href="#-results--evaluation">Results</a> ·
+  <a href="#-getting-started">Getting Started</a> ·
+  <a href="#meet-the-team">Team</a>
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="160"><h3>8</h3><sub>Drug ingredients</sub></td>
+    <td align="center" width="160"><h3>1.58M</h3><sub>Gold fact rows</sub></td>
+    <td align="center" width="160"><h3>0.830</h3><sub>Test ROC-AUC</sub></td>
+    <td align="center" width="160"><h3>8,696</h3><sub>RAG chunks</sub></td>
+  </tr>
+</table>
 
 </div>
 
@@ -41,6 +60,8 @@ An end-to-end drug-safety platform: a Bronze → Silver → Gold data lake built
 
 **What sets it apart:** every statement in a RAG answer is traceable. Label text is quoted verbatim with its section, `set_id` and label date, and FAERS figures come directly from the Gold tables.
 
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
 ---
 
 ## ✨ Key Features
@@ -53,6 +74,8 @@ An end-to-end drug-safety platform: a Bronze → Silver → Gold data lake built
 | 🤖 Question answering | `POST /ask` with drug routing, local refusals for out-of-scope questions, FAISS retrieval | [`rag/`](rag/README.md) |
 | ⚖️ Severity scoring | `POST /predict` and `/predict/batch` return a risk score and low / medium / high tier | [`machine-learning/`](machine-learning/README.md) |
 | 🗃️ SQL warehouse scripts | Azure SQL schema and ETL procedures (not verified against a live database) | [`data-engineering/`](data-engineering/README.md#sql-scripts) |
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
 
 ---
 
@@ -112,6 +135,8 @@ flowchart LR
 - **Python** handles routing, term matching, de-duplication of identical texts and FAERS lookup.
 - **The answer builder** concatenates verbatim excerpts and computed counts. A `CHAT_DEPLOYMENT` setting exists and the notebook has an optional LLM-answer experiment (appendix), but neither is used by the service.
 
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
 ---
 
 ## 🧰 Technology Stack
@@ -125,6 +150,8 @@ flowchart LR
 | ☁️ **Cloud & Infrastructure** | Azure Data Lake Storage Gen2, Azure OpenAI, `DefaultAzureCredential` (no stored keys), Docker (severity service only) |
 
 > **Outside the repository:** the team reports provisioning a Synapse workspace, a container registry and an App Service on Azure; `stored_procedures.sql` references a Synapse workspace identity. No deployment configuration for these exists in this repository.
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
 
 ---
 
@@ -155,6 +182,11 @@ The modeling population is 3,775 reports smaller than `dim_case`. The saved note
 
 *Test set, shipped threshold 0.4. Source: `severity_model_info.json`. Base rate of severe reports is about 33%.*
 
+<details>
+<summary><b>📊 Model comparison and risk tiers</b></summary>
+
+<br />
+
 | Candidate (validation, threshold 0.4) | ROC-AUC | PR-AUC |
 |:--|:-:|:-:|
 | **HistGradientBoosting (tuned), shipped** | **0.844** | **0.727** |
@@ -167,6 +199,8 @@ The modeling population is 3,775 reports smaller than `dim_case`. The saved note
 | 🟢 Low (< 0.4) | 47% | 10% |
 | 🟡 Medium (0.4 to < 0.7) | 32% | 39% |
 | 🔴 High (≥ 0.7) | 21% | 71% |
+
+</details>
 
 Leakage control: outcome-revealing reaction terms (for example death, hospitalisation, cardiac arrest) are excluded, and the 150 reaction features are chosen from training reports only. The score is **not a calibrated probability** (`class_weight="balanced"`); use it for ranking and tiers. Details: [`machine-learning/README.md`](machine-learning/README.md).
 
@@ -182,6 +216,11 @@ The repository contains **no answer-quality metrics** for RAG. What is documente
 
 ### ✅ Testing
 
+<details>
+<summary><b>🧪 Test coverage and validation status</b></summary>
+
+<br />
+
 | Type | Scope | Status |
 |:--|:--|:--|
 | **Offline tests** | Routing, refusals, API behavior, baseline comparison for non-Azure questions (`rag/tests/`) | 📋 55 passed, 30 skipped (reported) |
@@ -191,11 +230,19 @@ The repository contains **no answer-quality metrics** for RAG. What is documente
 
 📋 = reported by the authors, not re-run here. Tests need `az login` and the ADLS evaluation baseline, even the offline ones.
 
+</details>
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
 ---
 
 ## 🖼️ Application Preview
 
 The web application is built by the team but not yet uploaded, so no screenshots are included. The RAG API can be demonstrated today. The question below comes from the project's evaluation cases:
+
+<!-- Add a screenshot of the FastAPI Swagger page (http://127.0.0.1:8000/docs) here:
+<p align="center"><img src="assets/swagger-docs.png" alt="Curelytics RAG API docs" width="80%" /></p>
+-->
 
 ```http
 POST /ask
@@ -213,6 +260,8 @@ POST /ask
 | 3. 🧬 Analytical findings (UC5/UC6) | Currently a fixed "not available" line |
 
 Every answer ends with *"This is not medical advice."* `route` is `ok`, `refuse_unknown_drug`, `no_drug` or `pure_oos`. The severity API returns `severe_probability`, `predicted_severe`, `risk_tier`, `threshold` and `unseen_values`.
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
 
 ---
 
@@ -239,6 +288,8 @@ Every answer ends with *"This is not medical advice."* `route` is `ok`, `refuse_
 | 🔎 RAG service | [`rag/README.md`](rag/README.md) |
 | 🌐 Web | [`web/README.md`](web/README.md) · [backend](web/backend/README.md) · [frontend](web/frontend/README.md) |
 | 📚 Project documents | [`docs/README.md`](docs/README.md) |
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
 
 ---
 
@@ -272,6 +323,8 @@ uvicorn app:app --port 8000
 
 **Data pipeline:** run the Colab notebooks in order `01` → `02` → `04` (`03_data_transformation.py` holds the Silver → Gold functions). See [`data-engineering/README.md`](data-engineering/README.md).
 
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
 ---
 
 ## ⚠️ Limitations & Disclaimer
@@ -293,17 +346,104 @@ uvicorn app:app --port 8000
 
 > Outputs are informational and are **not medical advice**.
 
+<p align="right"><a href="#top">↑ Back to top</a></p>
+
 ---
 
-## 👥 Team & Contributions
+<a id="meet-the-team"></a>
+<h2 align="center">👥 Meet the Team</h2>
 
-| | Member | Role | Contributions |
-|:-:|:--|:--|:--|
-| <img src="https://github.com/Usf132.png" width="48" alt="Usf132" /> | [**Youssef Asaad Saad**](https://github.com/Usf132) | Team Leader · AI Engineer | Repository structure, documentation, diagrams and pinned requirements; RAG service code and tests, including the code-written-answers design decision; T-SQL warehouse DDL and ML README consolidation; Azure infrastructure; Bronze → Silver cleaning and the RAG corpus and index build |
-| <img src="https://github.com/MariamAbdelaziz21.png" width="48" alt="MariamAbdelaziz21" /> | [**Mariam Abdelaziz**](https://github.com/MariamAbdelaziz21) | ML Engineer · Data Collection | Ingestion notebook (openFDA events, labels, RxNav → Bronze); severity model notebook, trained model and metadata, FastAPI app, Dockerfile |
-| <img src="https://github.com/ohanna725.png" width="48" alt="ohanna725" /> | [**Olivia Hanna**](https://github.com/ohanna725) | Data Engineer · ETL & Warehouse | Relational ERD and early warehouse diagram; `database_schema.sql` and `stored_procedures.sql`; `03_data_transformation.py` and `04_etl_pipeline` notebook |
-| <img src="https://github.com/ran-da25.png" width="48" alt="ran-da25" /> | [**Randa Gomaa**](https://github.com/ran-da25) | Data Engineer · Backend | Final data warehouse architecture diagram; backend of the web layer that calls the RAG and ML services |
-| <img src="https://github.com/Abanob-Ayman.png" width="48" alt="Abanob-Ayman" /> | [**Abanoub Ayman**](https://github.com/Abanob-Ayman) | Frontend Developer · Planning | Requirements chapters of the original documentation; frontend of the dashboard and website interface |
+<table align="center">
+  <tr>
+    <td align="center" width="160">
+      <a href="https://github.com/Usf132">
+        <img src="https://images.weserv.nl/?url=github.com/Usf132.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Youssef Saad" />
+        <br /><b>Youssef Saad</b>
+      </a>
+      <br />
+      <img src="https://img.shields.io/badge/Team%20Leader-0A66C2?style=flat-square" alt="Team Leader" />
+      <br />
+      <sub>AI Engineer · Data Engineer</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/MariamAbdelaziz21">
+        <img src="https://images.weserv.nl/?url=github.com/MariamAbdelaziz21.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Mariam Abdelaziz" />
+        <br /><b>Mariam Abdelaziz</b>
+      </a>
+      <br />
+      <img src="https://img.shields.io/badge/ML%20Engineer-8250DF?style=flat-square" alt="ML Engineer" />
+      <br />
+      <sub>Data Engineer</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/ohanna725">
+        <img src="https://images.weserv.nl/?url=github.com/ohanna725.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Olivia Hanna" />
+        <br /><b>Olivia Hanna</b>
+      </a>
+      <br />
+      <img src="https://img.shields.io/badge/ETL%20%26%20Warehouse-D97706?style=flat-square" alt="ETL & Warehouse" />
+      <br />
+      <sub>Data Engineer</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/ran-da25">
+        <img src="https://images.weserv.nl/?url=github.com/ran-da25.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Randa Gomaa" />
+        <br /><b>Randa Gomaa</b>
+      </a>
+      <br />
+      <img src="https://img.shields.io/badge/Backend-16A34A?style=flat-square" alt="Backend" />
+      <br />
+      <sub>Data Engineer</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Abanob-Ayman">
+        <img src="https://images.weserv.nl/?url=github.com/Abanob-Ayman.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Abanoub Ayman" />
+        <br /><b>Abanoub Ayman</b>
+      </a>
+      <br />
+      <img src="https://img.shields.io/badge/Frontend-DB2777?style=flat-square" alt="Frontend" />
+      <br />
+      <sub>Data Engineer</sub>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+<table align="center">
+  <thead>
+    <tr>
+      <th align="left">Member</th>
+      <th align="left">Key Contributions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b><a href="https://github.com/Usf132">Youssef Saad</a></b></td>
+      <td>🏗️ Project architecture &nbsp;·&nbsp; ☁️ Azure infrastructure &nbsp;·&nbsp; 🤖 RAG implementation &nbsp;·&nbsp; 🗄️ Warehouse development &nbsp;·&nbsp; 🧹 Data cleaning &nbsp;·&nbsp; 📝 Documentation</td>
+    </tr>
+    <tr>
+      <td><b><a href="https://github.com/MariamAbdelaziz21">Mariam Abdelaziz</a></b></td>
+      <td>📥 Data ingestion &nbsp;·&nbsp; 🧠 Severity classification model &nbsp;·&nbsp; ⚡ FastAPI service &nbsp;·&nbsp; 🐳 Docker configuration</td>
+    </tr>
+    <tr>
+      <td><b><a href="https://github.com/ohanna725">Olivia Hanna</a></b></td>
+      <td>🧩 Database design &nbsp;·&nbsp; 🏛️ Warehouse schema &nbsp;·&nbsp; ⚙️ Stored procedures &nbsp;·&nbsp; 🔄 ETL pipeline</td>
+    </tr>
+    <tr>
+      <td><b><a href="https://github.com/ran-da25">Randa Gomaa</a></b></td>
+      <td>🏛️ Warehouse architecture &nbsp;·&nbsp; 🔌 Backend integration of RAG and ML services</td>
+    </tr>
+    <tr>
+      <td><b><a href="https://github.com/Abanob-Ayman">Abanoub Ayman</a></b></td>
+      <td>📋 Requirements documentation &nbsp;·&nbsp; 📊 Dashboard &nbsp;·&nbsp; 🌐 Website frontend</td>
+    </tr>
+  </tbody>
+</table>
+
+<p align="center">
+  <strong>Shared Expertise:</strong> Data Engineering · ETL · Data Warehousing
+</p>
 
 Original documentation sections are attributed per member in [`docs/README.md`](docs/README.md).
 
@@ -312,3 +452,5 @@ Original documentation sections are attributed per member in [`docs/README.md`](
 ## 📄 License
 
 Released under the **MIT License**. See [LICENSE](LICENSE).
+
+<p align="right"><a href="#top">↑ Back to top</a></p>
