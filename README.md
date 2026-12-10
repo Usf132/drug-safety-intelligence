@@ -88,48 +88,6 @@ flowchart LR
 
 ---
 
-## 🧰 Technology Stack
-
-**🧱 Data Engineering**
-
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![pandas](https://img.shields.io/badge/pandas-150458?style=flat-square&logo=pandas&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
-![Google Colab](https://img.shields.io/badge/Google_Colab-F9AB00?style=flat-square&logo=googlecolab&logoColor=white)
-![Parquet](https://img.shields.io/badge/Parquet_(PyArrow)-50ABF1?style=flat-square&logo=apacheparquet&logoColor=white)
-
-Sources: openFDA (events, labels), RxNav. SQL: T-SQL (Azure SQL) and MySQL-style scripts.
-
-**🧪 Machine Learning**
-
-![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
-![pandas](https://img.shields.io/badge/pandas-150458?style=flat-square&logo=pandas&logoColor=white)
-
-`HistGradientBoostingClassifier` in a scikit-learn `Pipeline`, saved with joblib.
-
-**🔎 Retrieval-Augmented Generation**
-
-![FAISS](https://img.shields.io/badge/FAISS-0467DF?style=flat-square&logo=meta&logoColor=white)
-![Azure OpenAI](https://img.shields.io/badge/Azure_OpenAI-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)
-
-`text-embedding-3-small` embeddings, exact `IndexFlatIP` search, deterministic answer builder.
-
-**⚙️ Backend & API**
-
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white)
-![Uvicorn](https://img.shields.io/badge/Uvicorn-499848?style=flat-square&logo=gunicorn&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
-
-**☁️ Cloud & Infrastructure**
-
-![Microsoft Azure](https://img.shields.io/badge/Azure_Data_Lake_Gen2-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-
-Authentication via `DefaultAzureCredential` (no stored keys). Docker is provided for the severity service only.
-
----
-
 ## 📈 Results & Evaluation
 
 ### 🗂️ Dataset overview
