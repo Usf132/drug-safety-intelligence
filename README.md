@@ -54,8 +54,6 @@ From raw FDA adverse-event reports to a clean, analysis-ready data lake, a repor
 | 🧪 **Report severity scoring** | Model that ranks reports by likelihood of death or hospitalization, served by `POST /predict` | [`machine-learning/`](machine-learning/README.md) |
 | 🗃️ **SQL warehouse scripts** | Azure SQL schema and ETL procedures (deployment not verified) | [`data-engineering/sql/`](data-engineering/README.md#sql-scripts) |
 
-> **Not implemented:** web backend and frontend ([`web/`](web/README.md) is empty), UC5/UC6 analytical findings (answers contain a fixed "not available" line), and the dashboard and PRR/ROR signal detection described in the original plan.
-
 ---
 
 ## 🏗️ System Architecture
@@ -86,7 +84,7 @@ flowchart LR
 | 3. Storage | ADLS Gen2 holds all layers plus the RAG artifacts. Azure SQL scripts for a warehouse (`dw`, `etl` schemas) are included. |
 | 4. Machine learning | A gradient-boosting classifier is trained on the Gold tables and served as a FastAPI service. |
 | 5. RAG | Label text is chunked and embedded, and the vectors are indexed in FAISS. At query time questions are routed, matched to label sections and FAERS counts, and answered by a deterministic builder. |
-| 6. Application | Two independent HTTP services (RAG, severity). A web UI is not yet built. |
+| 6. Application | Two independent HTTP services (RAG, severity). |
 
 ---
 
