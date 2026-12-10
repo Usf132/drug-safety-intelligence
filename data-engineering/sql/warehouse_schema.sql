@@ -26,6 +26,7 @@ CREATE TABLE dw.dim_date (
 
 CREATE TABLE dw.dim_patient (
     patient_key       BIGINT IDENTITY(1,1) PRIMARY KEY,
+    source_report_id  BIGINT      NULL,
     age_raw           NUMERIC(8,2) NULL,
     age_unit_raw      VARCHAR(10)  NULL,
     age_years         NUMERIC(6,2) NULL,
