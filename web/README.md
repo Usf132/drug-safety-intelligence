@@ -1,316 +1,449 @@
 # Curelytics Web Application
 
-The `web/` directory contains the Curelytics user interface and its separate API backend. The frontend is a static HTML, CSS, and JavaScript application, while the backend is a Flask API designed to expose the Drug Safety Data Warehouse, RAG service, and ML severity-prediction service.
-
-The repository currently contains two frontend-related layers:
-
-- **Static frontend demo:** `web/frontend/curelytics/` uses local illustrative data and can run independently.
-- **Backend integration project:** `web/backend/` contains a Flask notebook implementation that connects to Azure SQL and proxies requests to external RAG and ML services.
+The `web/` directory contains the browser-facing application layer of **Curelytics — Drug Safety Intelligence Platform**. It brings together a static HTML/CSS/JavaScript frontend and a Flask API integration layer that connects the user interface to the Azure SQL Drug Safety Data Warehouse and separately hosted RAG and ML services.
 
 > [!IMPORTANT]
-> **Data and safety disclaimer:** The static frontend demo uses illustrative/mock data. The backend is designed to query reported adverse-event data from the warehouse and external services. FAERS reports and statistical patterns do not establish causation, incidence, or an individual patient's risk. Model predictions and RAG responses are intended for research and exploratory review only—not diagnosis, treatment, or clinical decision-making.
+> **Repository scope:** The current `web/` tree contains one frontend implementation directly under `web/frontend/` and one backend implementation under `web/backend/`. The frontend API client is configured to call a Flask API, while the Flask application itself is maintained in a Jupyter notebook. The tracked `web/backend/main.py` is empty; it is not a standalone application entry point.
+
+> [!WARNING]
+> **Drug-safety interpretation:** Spontaneous adverse-event reports are observational. Report counts, co-occurrence patterns, and model outputs do not establish causation, population incidence, or an individual patient's risk. Curelytics is intended for educational, research, and exploratory data analysis—not diagnosis, treatment, or clinical decision-making.
 
 ---
 
 ## 📚 Contents
 
-| Area | Documentation | Description |
-|:-----|:--------------|:------------|
-| **Frontend** | [`frontend/README.md`](frontend/README.md) | Frontend pages, assets, local run instructions, and API client details |
-| **Backend** | [`backend/README.md`](backend/README.md) | Flask API, endpoints, Azure SQL access, and external service integrations |
-
-### What's inside
-
-| # | Component | Responsibility |
-|:-:|:----------|:----------------|
-| 1 | **Frontend application** | Dashboard, drug explorer, intelligence, analytics, about, and team pages |
-| 2 | **Backend API** | REST endpoints for drug search, dashboard analytics, RAG chat, and severity prediction |
-| 3 | **Data integration** | Backend access to the Azure SQL data warehouse |
-| 4 | **AI/ML integration** | Requests routed to the external RAG and severity-model services |
+| Area | Description |
+|:-----|:------------|
+| [Overview](#-overview) | Web application responsibilities and technology stack |
+| [Architecture](#-architecture) | Frontend, Flask API, Azure SQL, RAG, and ML request flow |
+| [Project Structure](#-project-structure) | Current files and directories in `web/` |
+| [Frontend](#-frontend-application) | Pages, shared assets, and API client |
+| [Backend](#-backend-api) | Flask routes, data access, and external service proxies |
+| [Integration Contract](#-frontendbackend-integration) | How browser requests map to backend endpoints |
+| [Data Warehouse](#-data-warehouse-integration) | Tables and dashboard aggregations |
+| [Getting Started](#-getting-started) | Frontend and backend setup paths |
+| [Configuration](#-configuration) | API URL, timeouts, credentials, and runtime requirements |
+| [Security](#-security-considerations) | CORS, credentials, transport, and data handling |
+| [Limitations](#-known-limitations) | Current implementation gaps and operational constraints |
+| [Troubleshooting](#-troubleshooting) | Common integration problems |
+| [Related Documentation](#-related-documentation) | Frontend, backend, ML, RAG, and project references |
 
 ---
 
 ## 🎯 Overview
 
-Curelytics is the web application layer of the Drug Safety Intelligence Platform. It provides a browser-based interface for exploring active ingredients, adverse-event reporting patterns, analytical summaries, and severity-model outputs.
+Curelytics Web is the presentation and API-integration layer of the Drug Safety Intelligence Platform. It provides a browser interface for searching active ingredients, exploring reported adverse effects, visualizing curated drug-safety data, asking evidence-related questions, and requesting an exploratory severity-model prediction.
 
-The frontend and backend are maintained as separate components. The frontend demo is intentionally runnable without a backend; the backend notebook represents a separate integration path for connecting the interface to the data warehouse and external intelligence services.
+The web application is divided into two main parts:
 
-| Area | Description |
-|:-----|:------------|
-| **Frontend** | HTML5 · CSS3 · Vanilla JavaScript |
-| **UI libraries** | Bootstrap 5.3.3 · Bootstrap Icons 1.11.3 |
-| **Charts** | Chart.js |
-| **Backend** | Python · Flask · Flask-CORS |
-| **Database** | Azure SQL Server / SQL Server via `pyodbc` |
-| **Database utilities** | SQLAlchemy · parameterized SQL queries |
-| **Azure authentication** | Azure Identity · token-based authentication |
-| **External services** | RAG API · ML severity prediction API |
-| **Frontend serving** | VS Code Live Server or Python static HTTP server |
-| **Backend development** | Google Colab notebook; standalone Flask deployment requires extracting the notebook code |
+| Component | Location | Responsibility |
+|:----------|:---------|:----------------|
+| **Frontend** | `web/frontend/` | Static multi-page interface, user interactions, charts, and browser-side API client |
+| **Backend** | `web/backend/` | Flask REST API, Azure SQL queries, and proxy calls to external RAG and ML services |
+
+### Technology Stack
+
+| Layer | Technology |
+|:------|:-----------|
+| Frontend markup | HTML5 |
+| Frontend styling | CSS3 |
+| Frontend programming | Vanilla JavaScript (ES6+) |
+| Responsive UI | Bootstrap 5.3.3 |
+| Icons | Bootstrap Icons 1.11.3 |
+| Charts | Chart.js |
+| Browser networking | Fetch API · JSON · AbortController |
+| Backend language | Python |
+| API framework | Flask · Flask-CORS |
+| Database | Azure SQL / Microsoft SQL Server |
+| Database driver | `pyodbc` |
+| HTTP service calls | `requests` |
+| Azure libraries | Azure Identity · Azure Core |
+| External intelligence | Hosted RAG API · hosted ML severity API |
+| Backend development runtime | Google Colab / Jupyter notebook |
+| Frontend development server | VS Code Live Server or Python HTTP server |
+
+The checked-in frontend does not require React, Node.js, npm, a bundler, or a frontend compilation step.
 
 ---
 
 ## 🧱 Architecture
 
-### Intended integrated flow
+### Integrated request flow
 
 ```mermaid
 flowchart LR
-    U["👤 User"] --> FE["🖥️ Curelytics Frontend<br/>HTML · CSS · JavaScript"]
-    FE -->|"REST / JSON"| API["⚙️ Flask Backend API"]
-    API --> DB[("🗄️ Azure SQL<br/>Data Warehouse")]
-    API --> RAG["🔎 External RAG Service"]
-    API --> ML["🧠 ML Severity Service"]
-    DB --> API
-    RAG --> API
-    ML --> API
-    API --> FE
-    FE --> U
+    USER["User / Browser"] --> FE["Curelytics Frontend<br/>HTML · CSS · JavaScript"]
+    FE --> CLIENT["CurelyticsAPI<br/>assets/js/api.js"]
+    CLIENT -->|"HTTP / JSON"| FLASK["Flask REST API"]
+    FLASK -->|"SQL queries"| SQL[("Azure SQL<br/>Drug Safety Warehouse")]
+    FLASK -->|"Question + API key"| RAG["External RAG Service"]
+    FLASK -->|"Prediction payload"| ML["External Severity Model API"]
+    SQL --> FLASK
+    RAG --> FLASK
+    ML --> FLASK
+    FLASK -->|"JSON response"| CLIENT
+    CLIENT --> FE
+    FE --> USER
 ```
 
-### Current implementation distinction
+### Component boundaries
 
-| Component | Current repository state |
-|:----------|:-------------------------|
-| **Static frontend demo** | `web/frontend/curelytics/` has a local `CurelyticsAPI` mock-data layer. Its README states that its methods return illustrative local data without network requests. |
-| **Frontend integration version** | `web/frontend/README.md` documents a separate API-connected frontend design using `assets/js/api.js` as a single REST client. Verify the exact deployed copy before assuming both frontend folders behave identically. |
-| **Flask backend** | The backend implementation is in `web/backend/backend_code.ipynb`. The tracked `web/backend/main.py` is empty. |
-| **RAG service** | The Flask notebook forwards chat requests to an external RAG service; it does not implement the RAG retrieval pipeline itself. |
-| **ML service** | The Flask notebook forwards single and batch prediction requests to an external severity model service. |
-| **Database** | The backend queries the Azure SQL data warehouse using the `dw` schema. |
+| Component | What it does | What it does not do |
+|:----------|:-------------|:--------------------|
+| **Frontend** | Renders pages, collects user input, calls the API, maps responses, and draws charts | Does not query Azure SQL directly or hold server credentials |
+| **Flask backend** | Exposes routes, performs database queries, validates selected payload fields, and forwards requests | Does not implement the RAG retrieval pipeline or train/load the ML model |
+| **Azure SQL** | Stores the curated dimensional model queried by the backend | Does not serve browser requests directly |
+| **RAG service** | Runs the separately hosted retrieval/question-answering workflow | Is not implemented inside `web/backend/` |
+| **ML service** | Runs the separately hosted severity prediction model | Is not trained or deployed by the Flask proxy code in `web/backend/` |
 
-The frontend demo can be explored without these integrations. To use live warehouse, RAG, or ML results, the integration frontend must be configured to call a running backend, and the backend must be configured to reach its dependencies.
+The frontend and backend must both be configured and reachable for integrated API behavior. Opening the frontend alone does not start the Flask application, database, RAG service, or ML service.
 
 ---
 
-## 🖥️ Frontend
-
-**Location:** `web/frontend/curelytics/`
-
-The application contains six main pages:
-
-| Page | File | Main content |
-|:-----|:-----|:-------------|
-| **Dashboard** | `index.html` | KPI cards, monthly reporting trend, risk distribution, top ingredients, and recent signal table |
-| **Drug Explorer** | `drug-explorer.html` | Active-ingredient search and drug profile |
-| **AI Intelligence** | `intelligence.html` | Drug-safety concept guide and severity-prediction interface |
-| **Analytics** | `analytics.html` | Reporting trends, risk distribution, ingredient comparison, and adverse-effect categories |
-| **About** | `about.html` | Project overview, objectives, architecture, and technology stack |
-| **Our Team** | `team.html` | Team member cards |
-
-### Frontend assets
+## 📁 Project Structure
 
 ```text
 web/
-└── frontend/
+├── README.md
+│
+├── frontend/
+│   ├── README.md
+│   ├── index.html
+│   ├── drug-explorer.html
+│   ├── intelligence.html
+│   ├── analytics.html
+│   ├── about.html
+│   ├── team.html
+│   │
+│   └── assets/
+│       ├── css/
+│       │   ├── global.css
+│       │   ├── index.css
+│       │   ├── drug-explorer.css
+│       │   ├── intelligence.css
+│       │   ├── analytics.css
+│       │   ├── about.css
+│       │   └── team.css
+│       │
+│       ├── js/
+│       │   ├── api.js
+│       │   ├── main.js
+│       │   ├── dashboard.js
+│       │   ├── explorer.js
+│       │   ├── intelligence.js
+│       │   └── analytics.js
+│       │
+│       └── images/
+│           ├── curelytics-logo.png
+│           ├── curelytics-brand-banner.jpg
+│           └── team/
+│               ├── member-1.jpg
+│               ├── member-2.jpg
+│               ├── member-3.jpg
+│               ├── member-4.jpg
+│               └── member-5.jpg
+│
+└── backend/
     ├── README.md
-    ├── index.html
-    ├── drug-explorer.html
-    ├── intelligence.html
-    ├── analytics.html
-    ├── about.html
-    ├── team.html
-    │
-    └── assets/
-        ├── css/
-        │   ├── global.css
-        │   └── <page>.css
-        │
-        ├── js/
-        │   ├── api.js
-        │   ├── main.js
-        │   ├── dashboard.js
-        │   ├── explorer.js
-        │   ├── intelligence.js
-        │   └── analytics.js
-        │
-        └── images/
-            ├── curelytics-logo.png
-            ├── curelytics-brand-banner.jpg
-            └── team/
+    ├── backend_code.ipynb
+    └── main.py
 ```
 
-The static demo's `assets/js/api.js` exposes a `CurelyticsAPI` interface backed by local illustrative data. The page scripts use this interface so the data-access implementation can be replaced when connecting a real backend.
+> [!NOTE]
+> The team image files currently exist as empty placeholders in the repository. Replace them with approved images before publishing the team page.
 
-For page-level details and the exact demo setup, see [Frontend README](frontend/README.md) and [Static frontend demo README](frontend/curelytics/README.md).
+---
+
+## 🖥️ Frontend Application
+
+**Location:** [`frontend/`](frontend/)
+
+The frontend is a six-page static application. Its shared navigation is injected by `assets/js/main.js`, while page-specific scripts load and render data through the `CurelyticsAPI` interface defined in `assets/js/api.js`.
+
+### Application Pages
+
+| Page | File | Main content and behavior |
+|:-----|:-----|:--------------------------|
+| **Dashboard** | `index.html` | KPI cards, monthly report trend, risk distribution, top active ingredients, and a searchable signal-table area |
+| **Drug Explorer** | `drug-explorer.html` | Active-ingredient search, loading/empty/not-found states, ingredient profile, and reported adverse-effect list |
+| **AI Intelligence** | `intelligence.html` | RAG chat assistant, suggested prompts, conversation reset, ingredient selector, and ML severity prediction output |
+| **Analytics** | `analytics.html` | Summary KPIs, trend chart, seriousness distribution, ingredient comparison, adverse-effect categories, and filter controls |
+| **About** | `about.html` | Project overview, objectives, architecture illustration, features, technology stack, and safety disclaimer |
+| **Our Team** | `team.html` | Five contributor cards with photo, role, biography, and LinkedIn placeholders |
+
+### Frontend asset responsibilities
+
+| File / directory | Responsibility |
+|:-----------------|:---------------|
+| `assets/css/global.css` | Shared typography, page base, navigation, footer, and shared animation utilities |
+| `assets/css/<page>.css` | Page-specific layout, cards, charts, forms, and responsive styling |
+| `assets/js/api.js` | API base URL, HTTP helper, timeout handling, response parsing, data normalization, dashboard cache, and RAG/ML requests |
+| `assets/js/main.js` | Shared navigation rendering, active link handling, and demo-mode status label |
+| `assets/js/dashboard.js` | Dashboard loading, KPI rendering, charts, and signal-table filtering |
+| `assets/js/explorer.js` | Ingredient search states and profile rendering |
+| `assets/js/intelligence.js` | RAG chat interaction and ML prediction workflow |
+| `assets/js/analytics.js` | Analytics data loading, filter controls, and Chart.js rendering |
+| `assets/images/` | Brand identity and team image assets |
+
+For implementation details, see [Frontend README](frontend/README.md).
 
 ---
 
 ## ⚙️ Backend API
 
-**Location:** `web/backend/`
+**Location:** [`backend/`](backend/)
 
-The backend is a Flask application organized in the `backend_code.ipynb` notebook. It exposes endpoints for dashboard analytics, drug data, RAG chat, and ML severity prediction.
+The backend is a Flask REST API implementation stored in `backend_code.ipynb`. It provides browser-facing routes for drug lookup and dashboard queries and forwards RAG and ML requests to separately hosted services.
 
-### Backend structure
+### Current backend files
 
-```text
-web/backend/
-├── README.md
-├── backend_code.ipynb
-└── main.py
-```
+| File | Purpose | Current status |
+|:-----|:--------|:---------------|
+| `backend_code.ipynb` | Flask app, routes, SQL helpers, external-service proxies, and notebook server thread | Contains the current implementation |
+| `main.py` | Potential standalone Python entry point | Empty in the current repository |
+| `README.md` | Endpoint, setup, configuration, and limitations documentation | Backend reference |
 
-The current `main.py` file is empty; the Flask application code is held in the notebook.
+### API endpoint reference
 
-### API endpoint groups
+All endpoints below are defined in the Flask notebook, except the root endpoint, which is intentionally marked as not implemented.
 
 | Group | Method | Endpoint | Purpose |
 |:------|:------:|:--------|:--------|
-| Health | `GET` | `/` | Backend health check |
-| Drugs | `GET` | `/api/drugs` | List the first 100 drugs |
-| Drugs | `GET` | `/api/drugs/search?name=<term>` | Search drug names |
-| Drugs | `GET` | `/api/drug/<drug_name>` | Retrieve a drug profile |
-| Dashboard | `GET` | `/api/dashboard` | KPIs, monthly trends, top drugs/reactions, and demographic distributions |
+| Health | `GET` | `/` | Not implemented in the current notebook |
+| Drugs | `GET` | `/api/drugs` | Return up to 100 drug dimension rows |
+| Drugs | `GET` | `/api/drugs/search?name=<term>` | Search drug names and normalized names |
+| Drugs | `GET` | `/api/drug/<drug_name>` | Return a basic drug profile |
+| Dashboard | `GET` | `/api/dashboard` | Return KPIs, monthly trend, top drugs/reactions, and distributions |
 | RAG | `GET` | `/api/rag/health` | Check the external RAG service |
 | RAG | `POST` | `/api/chat` | Forward a question to the RAG service |
-| ML | `GET` | `/api/ml/health` | Check the external severity-model service |
-| ML | `POST` | `/api/predict` | Predict severity for one report |
-| ML | `POST` | `/api/predict/batch` | Predict severity for a batch of up to 1,000 reports |
+| ML | `GET` | `/api/ml/health` | Check the external severity service |
+| ML | `POST` | `/api/predict` | Forward one report for severity prediction |
+| ML | `POST` | `/api/predict/batch` | Forward up to 1,000 report objects for prediction |
 
-### Example requests
+**Important:** The current notebook does not define `GET /`. The frontend has a `health()` wrapper that attempts this path, but it must not be treated as an available route until the backend adds it.
 
-**RAG chat**
+The backend does not contain the RAG retrieval algorithm or ML model implementation. For complete request schemas, response behavior, SQL details, and setup instructions, see [Backend README](backend/README.md).
 
-```json
-{
-  "question": "What are common side effects of ibuprofen?"
-}
-```
+---
 
-**Single severity prediction**
+## 🔄 Frontend/Backend Integration
 
-```json
-{
-  "age_years": 70,
-  "weight_kg": 65,
-  "sex": "F",
-  "reporter_country": "US",
-  "occr_country": "US",
-  "drug_name": "DUPILUMAB",
-  "reactions": ["Sepsis", "Pneumonia"],
-  "receive_date": "2026-03-01"
-}
-```
+### API client design
 
-**Batch severity prediction**
+The frontend page scripts do not each implement their own HTTP requests. They call methods exposed by `window.CurelyticsAPI`, which centralizes:
 
-```json
-{
-  "reports": [
-    {
-      "age_years": 70,
-      "sex": "F",
-      "drug_name": "DUPILUMAB",
-      "reactions": ["Sepsis"]
-    }
-  ]
-}
-```
+- Backend base URL and request defaults.
+- Fetch requests and JSON/text response parsing.
+- Client-side timeouts through `AbortController`.
+- HTTP error handling with `error.status`.
+- Dashboard request caching for 60 seconds.
+- Drug and reaction response normalization.
+- Calls to the Flask RAG and ML proxy endpoints.
 
-The backend forwards prediction payloads to the external model service. For the full endpoint behavior, request validation, and configuration, refer to [Backend README](backend/README.md).
+### Frontend operation mapping
+
+| Frontend method | HTTP request | Backend purpose |
+|:----------------|:-------------|:----------------|
+| `dashboardSummary()` | `GET /api/dashboard` | Map KPI values into the four dashboard cards |
+| `trends()` | `GET /api/dashboard` | Read the monthly report series |
+| `topIngredients()` | `GET /api/dashboard` | Read the `top_drugs` aggregation |
+| `searchIngredients(query)` | `GET /api/drugs/search?name=...` or `GET /api/drugs` | Search or list active ingredients |
+| `ingredientProfile(name)` | Drug search followed by `GET /api/drug/<drug_name>` | Find a drug and retrieve its basic profile |
+| `analytics()` | `GET /api/dashboard` | Map dashboard aggregates to analytics charts |
+| `latestPrediction(ingredient)` | `POST /api/predict` | Request an exploratory severity prediction |
+| `ragHealth()` | `GET /api/rag/health` | Check RAG availability through Flask |
+| `ask(question)` | `POST /api/chat` | Send a user question to the RAG service through Flask |
+| `health()` | `GET /` | Wrapper exists in frontend; route is not implemented by current Flask notebook |
+
+### Dashboard data mapping
+
+The frontend maps selected fields from `/api/dashboard`:
+
+| Backend response field | Frontend use |
+|:-----------------------|:-------------|
+| `kpis.total_drugs` | Ingredient total |
+| `kpis.total_reports` | Report total |
+| `kpis.serious_reports` | Current summary signal/high-risk card mapping |
+| `kpis.total_reactions` | Adverse-effect/reaction total |
+| `kpis.non_serious_reports` | Non-serious side of the analytics distribution |
+| `monthly_trend` | Monthly report chart |
+| `top_drugs` | Top ingredient list/comparison chart |
+| `top_reactions` | Adverse-reaction category chart |
+
+### Drug search and profile flow
+
+1. The user enters an active-ingredient name in Drug Explorer.
+2. `searchIngredients()` calls the drug search endpoint, or the list endpoint when the query is empty.
+3. The client normalizes the returned records and prefers an exact name match.
+4. `ingredientProfile()` requests the selected drug's profile.
+5. The page renders the returned profile fields and any associated effects.
+
+The current backend profile endpoint returns `effects: []`, so a populated effect list is not available through this route until the backend response is extended.
+
+### RAG chat flow
+
+1. The user submits a question in AI Intelligence.
+2. `ask()` sends `POST /api/chat` with a JSON `question` field.
+3. Flask forwards the request to the external RAG `/ask` endpoint using the server-side API key.
+4. The frontend displays the returned `answer` as text.
+
+The chat UI prevents concurrent sends and ignores a late response from a chat session that has already been cleared.
+
+### ML prediction flow
+
+1. The user selects an ingredient.
+2. `latestPrediction()` creates an example report payload and calls `POST /api/predict`.
+3. Flask forwards the payload to the external severity service.
+4. The frontend maps values such as `severe_probability`, `threshold`, `risk_tier`, `predicted_severe`, and `unseen_values` into a score, category, and explanatory text.
+
+> [!WARNING]
+> The current frontend prediction helper submits a fixed example profile (age 55, sex `F`, reaction `Headache`) together with the selected ingredient. It is not a patient-specific calculation or an analysis of data entered by the user.
 
 ---
 
 ## 🗄️ Data Warehouse Integration
 
-The Flask backend reads from the Azure SQL `dw` schema:
+The backend's database-backed routes query the Azure SQL `dw` schema.
 
-| Table | Purpose |
-|:------|:--------|
-| `dw.dim_drug` | Drug dimension and standardized drug attributes |
-| `dw.dim_case` | Case/report attributes and seriousness information |
-| `dw.dim_patient` | Patient-related report attributes |
-| `dw.dim_reaction` | Adverse-reaction terms |
-| `dw.dim_date` | Date dimension |
-| `dw.fact_drug_safety` | Drug-safety report fact table |
+| Table | Role in the web application |
+|:------|:----------------------------|
+| `dw.dim_drug` | Drug names, normalized names, identifiers, class, route, dose form, and status |
+| `dw.dim_case` | Case/report attributes, including seriousness and patient key |
+| `dw.dim_patient` | Patient/report attributes such as age, sex, and occurrence country |
+| `dw.dim_reaction` | Reported reaction terms |
+| `dw.dim_date` | Date attributes used for monthly trend grouping |
+| `dw.fact_drug_safety` | Fact rows used to count distinct cases and aggregate drug/reaction reports |
 
-The dashboard endpoint aggregates warehouse information into KPIs, monthly reporting trends, top drugs and reactions, and age, gender, and country distributions.
+### Dashboard aggregations
 
-The reported records originate from spontaneous adverse-event reporting. Counts and co-occurrence patterns should not be interpreted as population incidence or causal effects.
+The `/api/dashboard` route aggregates warehouse data into:
+
+- Distinct report/case count.
+- Distinct drugs and reactions in the fact table.
+- Serious, non-serious, and unknown case counts.
+- Monthly report counts using the FDA date relationship.
+- Top 10 drugs and top 10 reactions by distinct report count.
+- Age-band, gender, and occurrence-country distributions.
+
+The reported values describe records available in the curated reporting warehouse. They are not population incidence rates, causal estimates, or an individual patient's risk.
 
 ---
 
 ## 🔗 External Service Integrations
 
-### RAG service
+### Retrieval-Augmented Generation (RAG)
 
-The Flask backend forwards chat questions to an external Retrieval-Augmented Generation service. The service is configured through the RAG base URL and API key in the notebook environment.
+The Flask backend forwards user questions to a separately hosted RAG service. It uses the service's `/ask` endpoint and sends the `RAG_API_KEY` in the `X-API-Key` header. The backend also exposes `/api/rag/health` to check the external `/health` endpoint.
 
-The RAG service has its own implementation and documentation; see the repository's `rag/` directory. The web backend is a proxy/integration layer, not the RAG engine itself.
+RAG retrieval and evidence processing are outside `web/backend/`. See the [RAG documentation](../rag/README.md).
 
-### ML severity service
+### ML severity prediction
 
-The Flask backend forwards single and batch requests to the external severity model service. The model estimates whether a report matches the project's severe-outcome target (death or hospitalization), as defined in the machine-learning model card.
+The Flask backend forwards single and batch prediction requests to a separately hosted severity model API through `/predict` and `/predict/batch`. The frontend and Flask proxy do not train the model.
 
-The model output is an exploratory report-prioritization score. It is not a patient-specific clinical risk estimate and does not establish that a drug caused an adverse event. See the [Machine Learning documentation](../machine-learning/README.md).
+The score is an exploratory model output based on the model's defined report-level target. It is not a clinical diagnosis, treatment recommendation, causal finding, or patient-specific risk estimate. See the [Machine Learning documentation](../machine-learning/README.md).
 
 ---
 
 ## 🚀 Getting Started
 
-The frontend demo and backend integration have separate setup procedures. Start only the component you need.
+The frontend and backend run independently. Start the frontend for the interface; start and configure the backend separately when live API integration is needed.
 
-### 1. Run the static frontend demo
+### 1. Run the frontend
 
-**Prerequisites:**
-- A modern web browser.
-- Visual Studio Code with Live Server, or Python for the built-in static server.
+**Prerequisites:** A modern browser and either VS Code Live Server or Python.
 
 **Option A — VS Code Live Server**
 
-1. Open `web/frontend/curelytics/` in Visual Studio Code.
-2. Install the Live Server extension if it is not already installed.
-3. Right-click `index.html`.
-4. Select **Open with Live Server**.
+1. Open `web/frontend/` in Visual Studio Code.
+2. Install the Live Server extension if needed.
+3. Open `index.html`.
+4. Right-click and select **Open with Live Server**.
 
-**Option B — Python HTTP server**
+**Option B — Python static server**
 
-```powershell
-Set-Location "web/frontend/curelytics"
+From the repository root:
+
+```bash
+cd web/frontend
 python -m http.server 5501
 ```
 
-Open `http://localhost:5501` in your browser.
+Open `http://localhost:5501` in the browser.
 
-No backend, database, API key, or frontend build step is required for the static demo. The displayed data is illustrative.
+Bootstrap, Bootstrap Icons, and Chart.js are loaded through public CDNs, so the page needs network access for these assets. No frontend package installation or build step is required.
 
-### 2. Run the Flask backend in a notebook
+### 2. Run the Flask backend notebook
 
-The backend README documents a Google Colab-oriented workflow. The application starts in a background thread:
+The current Flask implementation is in `web/backend/backend_code.ipynb` and is documented for a Google Colab/Jupyter-oriented runtime.
+
+1. Open the notebook in Google Colab or a compatible Jupyter environment.
+2. Install the Python dependencies listed in [Backend README](backend/README.md).
+3. Configure Azure SQL connectivity and provide the runtime objects/helpers expected by the notebook (`conn` and `get_db_connection()`).
+4. Configure the Colab secret `RAG_API_KEY` or adapt the notebook to use a secure environment-variable source.
+5. Execute notebook cells in order.
+6. Start the server using the notebook's final server-thread cell.
 
 ```python
 server_thread = FlaskServerThread(app)
 server_thread.start()
 ```
 
-The API listens on `http://127.0.0.1:5000` in the notebook environment.
+The notebook server binds to `0.0.0.0` on port `5000` by default. A browser outside that runtime needs a separately configured tunnel or deployment host. The notebook does not configure a public tunnel itself.
 
-Before starting it, configure:
-- Python dependencies listed in `web/backend/README.md`.
-- Azure authentication and access to the Azure SQL database.
-- Database connection helpers expected by the notebook runtime.
-- RAG service URL and API key.
-- Severity service URL.
+To stop the background server:
 
-The notebook expects `get_db_connection()` and a global `conn` object to be available in its runtime before database-backed endpoints are called.
+```python
+server_thread.stop()
+```
 
-### 3. Connect an integration frontend
+`web/backend/main.py` is empty, so `python web/backend/main.py` does not launch the notebook application.
 
-The integration frontend must use the Flask backend's base URL and send requests to the documented API routes. Ensure that:
+### 3. Connect the frontend to the backend
 
-1. The backend is running and reachable from the browser.
-2. The frontend's API base URL points to the correct backend host.
-3. CORS permits the frontend origin.
-4. The backend can authenticate to Azure SQL.
-5. The RAG and ML service URLs are valid and reachable.
+Edit `API_BASE_URL` near the top of `web/frontend/assets/js/api.js` to the backend URL accessible from the browser.
 
-The static demo folder uses local data by design. Changing it to live API data requires replacing or adapting its local data layer; starting the Flask backend alone does not automatically connect the demo.
+```javascript
+const API_BASE_URL = "http://127.0.0.1:5000";
+```
+
+Use the actual URL for the environment you run. A local browser can use the local host only when the backend runs on the same machine. For Colab or remote hosting, use the externally reachable URL provided by that environment.
+
+Then verify:
+
+1. The Flask process is running.
+2. The configured API host is reachable from the browser.
+3. Flask CORS permits the frontend origin.
+4. Azure SQL authentication and network access work from the backend runtime.
+5. The external RAG and ML services respond to the backend.
+6. Browser Developer Tools → Network shows successful requests for `/api/dashboard`, `/api/drugs`, `/api/chat`, and `/api/predict` as applicable.
 
 ---
 
-## ⚙️ Backend Dependencies
+## ⚙️ Configuration
+
+### Frontend API URL and timeouts
+
+The current `web/frontend/assets/js/api.js` contains an environment-specific ngrok URL. Replace it for local, staging, or production use.
+
+| Setting | Current value | Purpose |
+|:--------|:-------------|:--------|
+| `API_BASE_URL` | `https://refocus-occupancy-clubbing.ngrok-free.dev` | Flask backend base URL in the checked-in frontend |
+| `DEFAULT_TIMEOUT_MS` | `60000` | Timeout for standard API calls |
+| `RAG_TIMEOUT_MS` | `100000` | Longer timeout for RAG chat requests |
+| `DASHBOARD_CACHE_MS` | `60000` | Reuse dashboard request promise for one minute |
+
+The dashboard cache is cleared when its request fails, allowing a later call to retry.
+
+### Backend runtime configuration
+
+The notebook currently contains hard-coded external service URLs and retrieves the RAG key using Google Colab `userdata`. SQL connection setup and helper objects are expected to be supplied by the notebook runtime. Review [Backend README](backend/README.md) for the exact current settings and setup requirements.
+
+Do not place API keys, Azure credentials, or database connection strings in `assets/js/api.js`. All secrets must remain server-side.
+
+---
+
+## 📦 Backend Dependencies
 
 The backend README lists the following Python packages:
 
@@ -325,38 +458,61 @@ azure-identity
 azure-core
 ```
 
-Install them with:
+Install with:
 
-```powershell
+```bash
 pip install flask flask-cors sqlalchemy pyodbc python-dotenv requests azure-identity azure-core
 ```
 
-The `pyodbc` integration also requires **ODBC Driver 18 for SQL Server** on the machine running the backend.
+The `pyodbc` integration also requires a compatible Microsoft SQL Server ODBC driver, such as ODBC Driver 18, on the backend host. Follow the [Microsoft ODBC Driver installation guide](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server) for the target operating system.
 
-For exact OS-specific installation guidance and configuration variables, see [Backend README](backend/README.md).
+---
+
+## 🔐 Security Considerations
+
+- **CORS:** The notebook currently uses permissive wildcard CORS behavior. Restrict allowed origins, headers, and methods before exposing the API publicly.
+- **Secrets:** Keep RAG keys, Azure credentials, and SQL connection details on the backend. Never embed them in frontend JavaScript.
+- **Transport:** Use HTTPS for deployed frontend and API endpoints.
+- **API exposure:** Add authentication and rate limiting when the service is made publicly accessible.
+- **Error handling:** Avoid exposing internal exception details or infrastructure information to untrusted clients.
+- **Browser output:** Treat external API responses as untrusted. The RAG chat display uses `textContent` for answer text.
+- **Patient data:** Do not use the demo prediction flow to process identifiable patient information.
+- **Clinical interpretation:** Report frequencies and model scores must not be presented as incidence, causation, or clinical risk.
 
 ---
 
 ## ⚠️ Known Limitations
 
-- **Two frontend modes:** the static demo and the API integration frontend are separate paths. Verify which folder is being deployed before expecting live API data.
-- **Notebook-based backend:** the tracked Flask implementation lives in `backend_code.ipynb`; `main.py` is currently empty.
-- **Runtime dependencies:** database connection helpers and the global connection object are expected to be configured by the notebook runtime.
-- **External services:** RAG and ML prediction depend on independently hosted services. Their availability is not guaranteed by the web repository.
-- **CORS configuration:** the notebook currently sets permissive wildcard CORS response headers. Restrict allowed origins and methods before production use.
-- **Secrets management:** keep API keys and credentials out of source control. Use environment variables or the platform's secret manager.
-- **Demo data:** local frontend demo values are illustrative and must not be presented as real FAERS findings.
-- **Incomplete data views:** some frontend modules and endpoints may return empty arrays or omit detailed profile data, depending on the current implementation.
-- **No production deployment configuration:** the repository documents local and notebook execution; a production WSGI/hosting setup is not included here.
-- **Clinical interpretation:** reporting counts, RAG excerpts, and model scores require careful interpretation and must not be used as a substitute for professional review.
+- **Notebook-based backend:** The Flask implementation lives in `backend_code.ipynb`; `main.py` is empty, so a standalone Python entry point is not currently packaged.
+- **Runtime-supplied SQL connection:** `conn` and `get_db_connection()` must be provided by the notebook runtime before database routes can work.
+- **Environment-specific API host:** The frontend has a hard-coded ngrok URL that can expire or change.
+- **Missing root health route:** `CurelyticsAPI.health()` calls `GET /`, but the Flask notebook does not define that route.
+- **No signal-list API integration:** `CurelyticsAPI.signals()` currently returns an empty array, leaving the Dashboard signal table and signal-derived risk chart without rows.
+- **Basic drug profile:** The backend's profile endpoint returns an empty `effects` array, so detailed adverse-effect lists are not populated by that route.
+- **Illustrative ML input:** The frontend prediction method uses a fixed sample profile instead of user-provided report data.
+- **Analytics filters:** The analytics page exposes period and ingredient filters, but the current API client maps the full dashboard response and does not apply those filter values to server-side queries.
+- **Dashboard status label:** The shared navigation code does not perform a live backend health probe; its label should not be interpreted as proof of API availability.
+- **CORS policy:** Wildcard CORS must be restricted before production deployment.
+- **External service dependency:** Chat and predictions require independently hosted RAG and ML endpoints to be available.
+- **Placeholder team assets:** The five tracked team image files are empty; team details and LinkedIn links are placeholders.
+- **No production deployment package:** A production WSGI configuration, deployment manifest, and complete environment-based configuration are not included in this web directory.
 
 ---
 
-## 👥 Team
+## 🛠️ Troubleshooting
 
-Curelytics is part of the Drug Safety Intelligence Platform graduation project under the Digital Egypt Pioneers Initiative (DEPI).
-
-For contributor names, roles, and documentation ownership, see the [main project README](../README.md).
+| Symptom | Likely cause | What to check |
+|:--------|:-------------|:--------------|
+| Frontend page does not load styling or icons | CDN unavailable or no internet access | Check CDN requests in browser Developer Tools |
+| API requests fail with network errors | Backend stopped, URL incorrect, or ngrok URL expired | Confirm backend status and update `API_BASE_URL` |
+| Browser reports CORS error | Flask CORS policy does not allow the frontend origin | Add the correct frontend origin to backend CORS configuration |
+| Dashboard KPIs fail to load | `/api/dashboard` failed or SQL connection is unavailable | Inspect Network response, notebook output, and Azure SQL connectivity |
+| Drug search returns no data | Search term not present, database unavailable, or query/schema issue | Test `/api/drugs` and `/api/drugs/search?name=...` directly |
+| Drug profile has no effects | Current backend returns `effects: []` | Extend profile endpoint and frontend response mapping |
+| Dashboard signal table is empty | `signals()` currently returns `[]` | Implement a backend signal endpoint and map it in `api.js` |
+| RAG chat times out or fails | RAG service unavailable, key missing, or slow retrieval | Check `/api/rag/health`, backend logs, and RAG service |
+| ML prediction fails | ML service unavailable or request/response schema mismatch | Check `/api/ml/health` and `/api/predict` |
+| `GET /` returns 404 | Root health route is not implemented | Use `/api/rag/health` or `/api/ml/health` for their respective service checks |
 
 ---
 
@@ -364,18 +520,17 @@ For contributor names, roles, and documentation ownership, see the [main project
 
 | Resource | Description |
 |:---------|:------------|
-| [Main project documentation](../README.md) | Project overview, pipeline, requirements, timeline, and team |
-| [Data Engineering](../data-engineering/README.md) | Ingestion, Bronze-to-Silver cleaning, Gold transformations, and SQL warehouse scripts |
-| [Machine Learning](../machine-learning/README.md) | Adverse-event report severity model card |
-| [RAG](../rag/README.md) | Retrieval, FDA label excerpts, FAERS observations, API, and tests |
-| [Frontend](frontend/README.md) | Frontend integration design and API contract |
-| [Static frontend demo](frontend/curelytics/README.md) | Run instructions and local mock-data behavior |
-| [Backend](backend/README.md) | Flask endpoints, Azure SQL, RAG and ML integrations |
+| [Main project documentation](../README.md) | Overall project scope, goals, architecture, and team |
+| [Data Engineering](../data-engineering/README.md) | Data ingestion, transformation, and warehouse layers |
+| [Machine Learning](../machine-learning/README.md) | Severity model, target definition, evaluation, and limitations |
+| [RAG](../rag/README.md) | Retrieval service, evidence sources, API, and tests |
+| [Frontend](frontend/README.md) | Frontend pages, assets, API client, and browser integration |
+| [Backend](backend/README.md) | Flask routes, Azure SQL access, configuration, and external service proxies |
 
 ---
 
 <div align="center">
 
-<sub>© 2026 Curelytics · Drug Safety Intelligence · Public adverse-event data is observational and does not establish causation.</sub>
+<sub>© 2026 Curelytics · Drug Safety Intelligence · Observational adverse-event data does not establish causation.</sub>
 
 </div>
