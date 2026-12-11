@@ -18,7 +18,6 @@ The repository currently contains two frontend-related layers:
 |:-----|:--------------|:------------|
 | **Frontend** | [`frontend/README.md`](frontend/README.md) | Frontend pages, assets, local run instructions, and API client details |
 | **Backend** | [`backend/README.md`](backend/README.md) | Flask API, endpoints, Azure SQL access, and external service integrations |
-| **Frontend demo** | [`frontend/curelytics/README.md`](frontend/curelytics/README.md) | Static demo setup and local illustrative data behavior |
 
 ### What's inside
 
