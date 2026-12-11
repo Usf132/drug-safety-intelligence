@@ -8,6 +8,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   validate:
     name: Python Validation
@@ -28,10 +32,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Download Evaluation Baseline
+        run: python -m rag.app.storage
+
+      - name: Load RAG Data
+        run: python -m rag.app.data
+
       - name: Compile Python files
-        run: |
-          python -m compileall -q rag machine-learning
+        run: python -m compileall -q rag machine-learning
 
       - name: Run tests
-        run: |
-          python -m pytest -q
+        run: python -m pytest -q
