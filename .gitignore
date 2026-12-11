@@ -10,6 +10,8 @@ data/
 
 # Secrets and credentials
 .env
+.env.*
+!.env.example
 .envrc
 *.key
 *.pem
@@ -19,6 +21,13 @@ secrets*
 
 # Azure Functions local config
 local.settings.json
+
+# Azure credentials
+.azure/
+.azureauth/
+.azure-config/
+*.pfx
+*.p12
 
 
 # =============================================================================
