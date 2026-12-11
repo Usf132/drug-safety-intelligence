@@ -420,57 +420,108 @@ The notebook does not provide a complete standalone production deployment. If th
 
 ---
 
-## 👥 Meet the Team
+
+<div align="center">
+
+## THE TEAM BEHIND CURELYTICS
+
+*Five contributors. One mission. Smarter drug safety intelligence.*
+
+</div>
+
+<br/>
 
 <table align="center">
-  <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/Usf132">
-        <img src="https://images.weserv.nl/?url=github.com/Usf132.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Youssef Saad" />
-        <br /><b>Youssef Saad</b>
-      </a>
-      <br /><br />
-      <img src="https://img.shields.io/badge/AI%20Engineer-0A66C2?style=flat-square" alt="AI Engineer" />
-      <br /><sub>Team Leader · Data Engineer</sub>
-    </td>
-    <td align="center" width="160">
-      <a href="https://github.com/MariamAbdelaziz21">
-        <img src="https://images.weserv.nl/?url=github.com/MariamAbdelaziz21.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Mariam Abdelaziz" />
-        <br /><b>Mariam Abdelaziz</b>
-      </a>
-      <br /><br />
-      <img src="https://img.shields.io/badge/ML%20Engineer-8250DF?style=flat-square" alt="ML Engineer" />
-      <br /><sub>Data Engineer</sub>
-    </td>
-    <td align="center" width="160">
-      <a href="https://github.com/ohanna725">
-        <img src="https://images.weserv.nl/?url=github.com/ohanna725.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Olivia Hanna" />
-        <br /><b>Olivia Hanna</b>
-      </a>
-      <br /><br />
-      <img src="https://img.shields.io/badge/ETL%20%26%20Warehouse-D97706?style=flat-square" alt="ETL & Warehouse" />
-      <br /><sub>Data Engineer</sub>
-    </td>
-    <td align="center" width="160">
-      <a href="https://github.com/ran-da25">
-        <img src="https://images.weserv.nl/?url=github.com/ran-da25.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Randa Gomaa" />
-        <br /><b>Randa Gomaa</b>
-      </a>
-      <br /><br />
-      <img src="https://img.shields.io/badge/Backend-16A34A?style=flat-square" alt="Backend" />
-      <br /><sub>Data Engineer</sub>
-    </td>
-    <td align="center" width="160">
-      <a href="https://github.com/Abanob-Ayman">
-        <img src="https://images.weserv.nl/?url=github.com/Abanob-Ayman.png&w=96&h=96&fit=cover&mask=circle" width="96" height="96" alt="Abanoub Ayman" />
-        <br /><b>Abanoub Ayman</b>
-      </a>
-      <br /><br />
-      <img src="https://img.shields.io/badge/Frontend-DB2777?style=flat-square" alt="Frontend" />
-      <br /><sub>Data Engineer</sub>
-    </td>
-  </tr>
+<tr>
+<td align="center" width="180">
+<a href="https://github.com/Usf132">
+<img src="https://github.com/Usf132.png" width="100" alt="Youssef Saad"/>
+</a>
+
+### Youssef Saad
+
+<img src="https://img.shields.io/badge/TEAM_LEAD-36C5D9?style=flat-square&labelColor=101B2D"/>
+
+**AI Engineer**
+
+<sub>Data Engineering</sub>
+
+<a href="https://www.linkedin.com/in/youssef-saad-dev/" target="_blank">LinkedIn ↗</a>
+</td>
+
+<td align="center" width="180">
+<a href="https://github.com/MariamAbdelaziz21">
+<img src="https://github.com/MariamAbdelaziz21.png" width="100" alt="Mariam Abdelaziz"/>
+</a>
+
+### Mariam Abdelaziz
+
+<img src="https://img.shields.io/badge/ML_ENGINEER-8250DF?style=flat-square"/>
+
+**ML Engineer**
+
+<sub>Data Engineering</sub>
+
+<a href="https://www.linkedin.com/in/mariam-abdelaziz221/" target="_blank">LinkedIn ↗</a>
+</td>
+
+<td align="center" width="180">
+<a href="https://github.com/ohanna725">
+<img src="https://github.com/ohanna725.png" width="100" alt="Olivia Hanna"/>
+</a>
+
+### Olivia Hanna
+
+<img src="https://img.shields.io/badge/ETL_&_WAREHOUSE-D97706?style=flat-square"/>
+
+**ETL & Warehouse**
+
+<sub>Data Engineering</sub>
+
+<a href="https://www.linkedin.com/in/olivia-hanna-a8b866367/" target="_blank">LinkedIn ↗</a>
+</td>
+
+<td align="center" width="180">
+<a href="https://github.com/ran-da25">
+<img src="https://github.com/ran-da25.png" width="100" alt="Randa Gomaa"/>
+</a>
+
+### Randa Gomaa
+
+<img src="https://img.shields.io/badge/BACKEND-16A34A?style=flat-square"/>
+
+**Backend Developer**
+
+<sub>Data Engineering</sub>
+
+<a href="https://www.linkedin.com/in/randa-mosallem-656738342/" target="_blank">LinkedIn ↗</a>
+</td>
+
+<td align="center" width="180">
+<a href="https://github.com/Abanob-Ayman">
+<img src="https://github.com/Abanob-Ayman.png" width="100" alt="Abanob Ayman"/>
+</a>
+
+### Abanob Ayman
+
+<img src="https://img.shields.io/badge/FRONTEND-DB2777?style=flat-square"/>
+
+**Frontend Developer**
+
+<sub>Data Engineering</sub>
+
+<a href="https://www.linkedin.com/in/abanob-ayman-a108a1344/" target="_blank">LinkedIn ↗</a>
+</td>
+</tr>
 </table>
+
+<br/>
+
+<div align="center">
+<img src="https://img.shields.io/badge/BUILT_WITH-COLLABORATION-101B2D?style=flat-square"/>
+<img src="https://img.shields.io/badge/POWERED_BY-INNOVATION-36C5D9?style=flat-square"/>
+</div>
+
 
 ### Team contributions
 
