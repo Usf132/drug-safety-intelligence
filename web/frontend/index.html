@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d1420">
+    <meta name="description" content="Curelytics — Is Your Cure Truly Secure? Explore pharmaceutical safety data and potential adverse-event signals.">
+    <link rel="icon" type="image/png" href="assets/images/curelytics-logo.png">
+    <title>Dashboard | CURELYTICS</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/global.css">
+    <link rel="stylesheet" href="assets/css/index.css">
+</head>
+
+<body>
+
+    <div id="navbar-container"></div>
+
+    <main class="page-wrapper dashboard-page">
+
+        <div class="container-fluid">
+
+            <!-- Page Header -->
+            <section class="dashboard-header mb-4">
+                <div>
+                    <span class="section-label">OVERVIEW</span>
+                    <h1 class="dashboard-title">Drug Safety Dashboard</h1>
+                    <p class="text-muted-custom">
+                        Monitor drug safety signals and adverse effects.
+                    </p>
+                </div>
+
+                <div class="dashboard-date">
+                    <i class="bi bi-calendar3"></i>
+                    <span id="current-date">Loading date...</span>
+                </div>
+            </section>
+
+            <!-- Demo Notice -->
+            <div class="demo-notice mb-4">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>
+                    Dashboard figures are loaded from the curated dataset. If the pipeline has not published data yet, the dashboard will show empty results.
+                </span>
+            </div>
+
+            <!-- KPI Cards -->
+            <section class="row g-3 mb-4">
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-top">
+                            <span>Active Ingredients</span>
+                            <i class="bi bi-capsule"></i>
+                        </div>
+                        <h2 id="kpi-ingredients">—</h2>
+                        <span class="kpi-caption">From curated pipeline data</span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-top">
+                            <span>Safety Reports</span>
+                            <i class="bi bi-file-earmark-medical"></i>
+                        </div>
+                        <h2 id="kpi-reports">—</h2>
+                        <span class="kpi-caption">From curated pipeline data</span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-top">
+                            <span>High-Risk Signals</span>
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <h2 id="kpi-signals">—</h2>
+                        <span class="kpi-caption">From curated pipeline data</span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-top">
+                            <span>Adverse Effects</span>
+                            <i class="bi bi-heart-pulse"></i>
+                        </div>
+                        <h2 id="kpi-serious">—</h2>
+                        <span class="kpi-caption">From curated pipeline data</span>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Charts -->
+            <section class="row g-3 mb-4">
+
+                <div class="col-12 col-xl-8">
+                    <div class="glass-card chart-card">
+                        <div class="card-heading">
+                            <div>
+                                <h5>Adverse Effects Trend</h5>
+                                <p>Monthly reports from curated data</p>
+                            </div>
+                            <span class="chart-icon">
+                                <i class="bi bi-graph-up"></i>
+                            </span>
+                        </div>
+
+                        <div class="chart-container">
+                            <canvas id="adverseTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-4">
+                    <div class="glass-card chart-card">
+                        <div class="card-heading">
+                            <div>
+                                <h5>Risk Distribution</h5>
+                                <p>Signal categories from pipeline</p>
+                            </div>
+                            <span class="chart-icon">
+                                <i class="bi bi-pie-chart"></i>
+                            </span>
+                        </div>
+
+                        <div class="chart-container doughnut-container">
+                            <canvas id="riskDistributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Bottom Section -->
+            <section class="row g-3 mb-4">
+
+                <!-- Top Ingredients -->
+                <div class="col-12 col-xl-4">
+                    <div class="glass-card content-card">
+                        <div class="card-heading">
+                            <div>
+                                <h5>Top Active Ingredients</h5>
+                                <p>Report counts by ingredient</p>
+                            </div>
+                            <i class="bi bi-capsule chart-icon"></i>
+                        </div>
+
+                        <div id="top-ingredients-list" class="ingredient-list">
+                            <!-- JavaScript renders items here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Signals -->
+                <div class="col-12 col-xl-8">
+                    <div class="glass-card content-card">
+                        <div class="card-heading signals-heading">
+                            <div>
+                                <h5>Recent Safety Signals</h5>
+                                <p>Signals received from the curated dataset</p>
+                            </div>
+
+                            <div class="signal-search">
+                                <i class="bi bi-search"></i>
+                                <input
+                                    type="text"
+                                    id="signal-search"
+                                    placeholder="Search signals..."
+                                >
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table custom-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Ingredient</th>
+                                        <th>Adverse Effect</th>
+                                        <th>Risk Level</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="signals-table-body">
+                                    <!-- JavaScript renders rows here -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p id="no-results" class="no-results d-none">
+                            No matching records found.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Safety Disclaimer -->
+            <div class="safety-disclaimer">
+                <i class="bi bi-shield-check"></i>
+                <p>
+                    A safety signal indicates a potential safety concern.
+                    It does not establish a causal relationship between a
+                    substance and an adverse effect. This platform is not
+                    intended for clinical decision-making.
+                </p>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p>© 2026 CURELYTICS — Curelytics — Drug Safety Intelligence</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/main.js"></script>
+    <script src="assets/js/dashboard.js"></script>
+
+</body>
+</html>
