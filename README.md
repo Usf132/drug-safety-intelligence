@@ -359,9 +359,9 @@ uvicorn app:app --port 8000
         <br /><b>Youssef Saad</b>
       </a>
       <br /><br />
-      <img src="https://img.shields.io/badge/Team%20Leader-0A66C2?style=flat-square" alt="Team Leader" />
+      <img src="https://img.shields.io/badge/AI%20Engineer-0A66C2?style=flat-square" alt="AI Engineer" />
       <br />
-      <sub>AI Engineer · Data Engineer</sub>
+      <sub>Team Leader · Data Engineer</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/MariamAbdelaziz21">
