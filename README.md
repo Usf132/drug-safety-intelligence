@@ -8,13 +8,14 @@
 
 ### *Is Your Cure Truly Secure?*
 
-An end-to-end drug-safety platform: a Bronze → Silver → Gold data lake built from FDA adverse-event data, a report-severity model, and a question-answering service whose final answers are written by code, not by an LLM.
+An end-to-end drug-safety analytics project combining a Bronze → Silver → Gold data pipeline, an exploratory adverse-event severity model, deterministic evidence-grounded question answering, and a browser-based web application.
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white&labelColor=0B1F3A)
+![Azure](https://img.shields.io/badge/Microsoft_Azure-0078D4?style=flat-square&logo=microsoftazure&logoColor=white&labelColor=0B1F3A)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white&labelColor=0B1F3A)
+![Flask](https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white&labelColor=0B1F3A)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white&labelColor=0B1F3A)
 ![FAISS](https://img.shields.io/badge/FAISS-0467DF?style=flat-square&logo=meta&logoColor=white&labelColor=0B1F3A)
-![Azure](https://img.shields.io/badge/Microsoft_Azure-0078D4?style=flat-square&logo=microsoftazure&logoColor=white&labelColor=0B1F3A)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white&labelColor=0B1F3A)
 ![License](https://img.shields.io/badge/License-MIT-14B8A6?style=flat-square&labelColor=0B1F3A)
 
@@ -23,119 +24,218 @@ An end-to-end drug-safety platform: a Bronze → Silver → Gold data lake built
 <p align="center">
   <a href="#-about-curelytics">About</a> ·
   <a href="#-system-architecture">Architecture</a> ·
+  <a href="#-project-components">Components</a> ·
   <a href="#-results--evaluation">Results</a> ·
   <a href="#-getting-started">Getting Started</a> ·
-  <a href="#meet-the-team">Team</a>
+  <a href="#-meet-the-team">Team</a>
 </p>
-
-<table align="center">
-  <tr>
-    <td align="center" width="160"><h3>8</h3><sub>Drug ingredients</sub></td>
-    <td align="center" width="160"><h3>1.58M</h3><sub>Gold fact rows</sub></td>
-    <td align="center" width="160"><h3>0.830</h3><sub>Test ROC-AUC</sub></td>
-    <td align="center" width="160"><h3>8,696</h3><sub>RAG chunks</sub></td>
-  </tr>
-</table>
 
 </div>
 
 > [!IMPORTANT]
-> **Disclaimer:** Curelytics analyzes *reported* adverse events. It does not establish causation, provide medical advice, or replace professional pharmacovigilance.
+> **Drug-safety disclaimer:** Curelytics analyzes reported adverse events and public drug-label information. FAERS report counts and drug–event co-occurrence do not establish causation, incidence, or an individual patient's risk. The severity model is an exploratory report-level prioritization aid, and RAG output is informational. The platform is not intended for diagnosis, treatment, or clinical decision-making.
 
 ---
 
-## 📖 About Curelytics
+## 📚 Contents
 
-**Curelytics** analyzes public, anonymized data from **FDA FAERS / openFDA**, **FDA drug labels** and **RxNorm/RxNav** for eight ingredients: acetaminophen, amoxicillin, atorvastatin, ibuprofen, lisinopril, metformin, omeprazole and sertraline.
-
-**The problem.** Adverse-event data is large, duplicated and inconsistently coded, label text is unstructured, and both are easy to over-interpret.
-
-**The approach.** Three connected layers, each documented in its own folder:
-
-| Layer | Role |
+| Section | Description |
 |:--|:--|
-| 🧱 **Data Engineering** | Raw openFDA/RxNav data → validated Silver Parquet → Gold star-schema tables on Azure Data Lake Storage Gen2 |
-| 🧪 **Machine Learning** | A model that ranks FAERS reports by likelihood of a severe outcome (death or hospitalization) |
-| 🔎 **Deterministic RAG** | Retrieval of label text and FAERS counts; the answer text is assembled by code. No generative LLM writes it. |
+| [About Curelytics](#-about-curelytics) | Problem, scope, sources, and project approach |
+| [Key Features](#-key-features) | Main platform capabilities |
+| [System Architecture](#-system-architecture) | End-to-end data and service architecture |
+| [Project Components](#-project-components) | Data Engineering, ML, RAG, and Web |
+| [Technology Stack](#-technology-stack) | Technologies by layer |
+| [Results & Evaluation](#-results--evaluation) | Dataset and model results documented in project artifacts |
+| [Getting Started](#-getting-started) | Component-specific setup paths |
+| [Limitations & Responsible Use](#-limitations--responsible-use) | Known constraints and interpretation rules |
+| [Meet the Team](#-meet-the-team) | Project contributors |
 
-**What sets it apart:** every statement in a RAG answer is traceable. Label text is quoted verbatim with its section, `set_id` and label date, and FAERS figures come directly from the Gold tables.
+---
 
-<p align="right"><a href="#top">↑ Back to top</a></p>
+## 🎯 About Curelytics
+
+**Curelytics** is a Drug Safety Intelligence Platform built around public, anonymized FDA adverse-event reports, FDA drug-label information, and standardized drug terminology. The repository documents coverage for eight ingredients: **acetaminophen, amoxicillin, atorvastatin, ibuprofen, lisinopril, metformin, omeprazole, and sertraline**.
+
+### The problem
+
+Spontaneous adverse-event data is large, duplicated, and inconsistently coded. Drug-label content is unstructured, and reporting patterns can easily be over-interpreted when their limitations are not made clear.
+
+### The approach
+
+The project combines four connected engineering and application areas:
+
+| Area | Role |
+|:--|:--|
+| 🧱 **Data Engineering** | Extract source data, validate and clean it, deduplicate reports, and create Gold dimensional and analytical datasets. |
+| 🧪 **Machine Learning** | Estimate the likelihood that a reported case matches the project's severe-outcome label (death or hospitalization) to support report triage. |
+| 🔎 **Deterministic RAG** | Retrieve FDA label excerpts and FAERS observations; application code assembles the answer rather than having an LLM write the final response. |
+| 🌐 **Web Application** | Provide a browser-based interface for drug exploration, dashboard summaries, analytics, RAG questions, and model-output exploration. |
+
+### Data sources
+
+| Source | Usage |
+|:--|:--|
+| **FDA openFDA Adverse Events / FAERS** | Public spontaneous adverse-event reports and report-level observations. |
+| **FDA Drug Labels** | Source text from adverse-reactions sections, retrieved and cited by the RAG service. |
+| **RxNav / RxNorm** | Drug concepts, identifiers, names, related concepts, and terminology reference data. |
+
+The ingestion workflow and current source-handling details are documented in [`data-engineering/README.md`](data-engineering/README.md).
 
 ---
 
 ## ✨ Key Features
 
-| Capability | Details | Docs |
+| Capability | Details | Documentation |
 |:--|:--|:--|
-| 🛡️ Data pipeline | Ingestion, cleaning with data-quality reports and quarantine, deduplication, Gold dimensions and fact table | [`data-engineering/`](data-engineering/README.md) |
-| 📄 FDA label information | Verbatim adverse-reactions excerpts with source citation | [`rag/`](rag/README.md) |
-| 📊 Adverse-event analysis | FAERS report counts and shares per drug and reaction (primary suspect drug) | [`rag/`](rag/README.md) |
-| 🤖 Question answering | `POST /ask` with drug routing, local refusals for out-of-scope questions, FAISS retrieval | [`rag/`](rag/README.md) |
-| ⚖️ Severity scoring | `POST /predict` and `/predict/batch` return a risk score and low / medium / high tier | [`machine-learning/`](machine-learning/README.md) |
-| 🗃️ SQL warehouse scripts | Azure SQL schema and ETL procedures (not verified against a live database) | [`data-engineering/`](data-engineering/README.md#sql-scripts) |
-
-<p align="right"><a href="#top">↑ Back to top</a></p>
+| 🛡️ **Medallion data pipeline** | Raw ingestion, validated Silver Parquet, quality reports, quarantine, deduplication, and Gold star-schema outputs. | [`data-engineering/`](data-engineering/README.md) |
+| 🗄️ **Analytical warehouse assets** | Dimension/fact schema and ETL stored-procedure scripts for Azure SQL. | [`data-engineering/`](data-engineering/README.md#-sql-assets) |
+| ⚖️ **Severity scoring** | Single and batch report scoring with risk tiers and model metadata. | [`machine-learning/`](machine-learning/README.md) |
+| 📄 **FDA label evidence** | Verbatim adverse-reactions excerpts with source section, `set_id`, and label date. | [`rag/`](rag/README.md) |
+| 📊 **FAERS observations** | Report counts and shares for supported drug and reaction contexts, interpreted as co-occurrence. | [`rag/`](rag/README.md) |
+| 🤖 **Question answering** | `POST /ask` with drug routing, out-of-scope refusals, FAISS retrieval, and deterministic answer assembly. | [`rag/`](rag/README.md) |
+| 🖥️ **Web interface** | Dashboard, Drug Explorer, AI Intelligence, Analytics, About, and Team pages. | [`web/`](web/README.md) |
 
 ---
 
 ## 🏗️ System Architecture
 
+Curelytics contains independently documented data, model, retrieval, and web layers. The intended integrated flow is shown below; the Web backend is a Flask integration layer, while the RAG and ML inference APIs are separate FastAPI services.
+
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0B1F3A','primaryTextColor':'#E6F7F5','primaryBorderColor':'#14B8A6','lineColor':'#2D8CFF','fontSize':'14px'}}}%%
-flowchart LR
-    SRC["openFDA events + labels<br/>RxNav"]:::navy --> ING["Ingestion<br/>Colab notebook"]:::navy
-    subgraph ADLS["Azure Data Lake Storage Gen2"]
-        B[("Bronze<br/>raw JSONL")]:::teal --> S[("Silver<br/>validated Parquet")]:::teal --> G[("Gold<br/>CSV star schema")]:::teal
-        R[("rag/<br/>chunks, embeddings,<br/>FAISS index")]:::teal
-    end
-    ING --> B
-    G --> ML["Severity API<br/>FastAPI"]:::blue
-    G --> RAG["RAG API<br/>FastAPI"]:::blue
-    R --> RAG
-    RAG -. "embed question" .-> AOAI["Azure OpenAI<br/>embeddings"]:::navy
-    WEB["Web application<br/>not yet in repository"]:::pending -.-> RAG
-    WEB -.-> ML
-    classDef navy fill:#0B1F3A,stroke:#14B8A6,color:#E6F7F5
-    classDef teal fill:#0F4C5C,stroke:#14B8A6,color:#E6F7F5
-    classDef blue fill:#12457A,stroke:#2D8CFF,color:#E6F7F5
-    classDef pending fill:#0B1F3A,stroke:#2D8CFF,stroke-dasharray:5 5,color:#9FB3C8
+flowchart TD
+    SRC["FDA openFDA events + labels<br/>RxNav / RxNorm"] --> ING["Data ingestion<br/>Google Colab notebooks"]
+    ING --> BR[("Bronze<br/>raw source files")]
+    BR --> SIL[("Silver<br/>validated Parquet")]
+    SIL --> GOLD[("Gold<br/>dimensions, facts, analytics")]
+    GOLD --> SQL[("Azure SQL<br/>dw schema")]
+    GOLD --> ML["Severity Model API<br/>FastAPI"]
+    GOLD --> RAGDATA["RAG source data<br/>labels + FAERS extracts"]
+    RAGDATA --> IDX["Embeddings + FAISS index"]
+    IDX --> RAG["RAG API<br/>FastAPI"]
+    AOAI["Azure OpenAI<br/>query embeddings"] -. "embedding requests" .-> RAG
+    USER["Browser / User"] --> WEB["Curelytics Frontend<br/>HTML · CSS · JavaScript"]
+    WEB --> WAPI["Web Backend API<br/>Flask"]
+    WAPI --> SQL
+    WAPI --> RAG
+    WAPI --> ML
+    SQL --> WAPI
+    RAG --> WAPI
+    ML --> WAPI
+    WAPI --> WEB
 ```
 
-| Stage | What happens |
+### Responsibility boundaries
+
+| Component | Responsibility | Not responsible for |
+|:--|:--|:--|
+| **Data Engineering** | Source extraction, quality controls, Bronze/Silver/Gold transformations, and warehouse SQL assets. | Serving browser HTTP requests or training the ML model inside the web API. |
+| **Azure SQL** | Stores the dimensional warehouse queried by the Web backend. | Hosting the RAG or ML inference logic. |
+| **Severity Model API** | Loads a trained scikit-learn pipeline and serves single/batch predictions through FastAPI. | Clinical risk assessment or causal inference. |
+| **RAG API** | Loads label/FAERS data and FAISS index, routes supported questions, retrieves evidence, and builds deterministic answers. | Generating free-form final answers with a chat LLM. |
+| **Web Frontend** | Renders pages and charts and sends browser requests through a shared API client. | Direct access to Azure SQL or storage of server-side credentials. |
+| **Web Backend** | Flask routes, Azure SQL queries, and proxying to external RAG and ML APIs. | Hosting the RAG retrieval implementation or training/loading the model. |
+
+> [!NOTE]
+> The Web API is not the same application as either of the independent FastAPI services. `web/backend/` contains a Flask notebook integration layer. `rag/` and `machine-learning/` contain their own FastAPI applications.
+
+---
+
+## 🧩 Project Components
+
+### 1. Data Engineering
+
+**Directory:** [`data-engineering/`](data-engineering/README.md)
+
+The pipeline combines RxNav/RxNorm, openFDA Adverse Events, and FDA Drug Labels for eight ingredients.
+
+| Stage | Main work | Output |
+|:--|:--|:--|
+| **Ingestion** | Pull external source records and stage raw files. | JSONL/source files and manifest |
+| **Bronze → Silver** | Validate and normalize source records, retain traceability, produce quality reports, and quarantine rejected records. | Validated Parquet datasets |
+| **Silver → Gold** | Deduplicate reports and build patient, case, drug, reaction, and fact outputs. | Gold CSV dimensions, facts, and drug–reaction pairs |
+| **SQL assets** | Define relational/warehouse objects and ETL procedures. | SQL scripts for the documented database contexts |
+
+**Execution:** The notebooks are designed for Google Colab and interact with Google Drive and Azure Data Lake Storage (ADLS). They are not a single local CLI pipeline. Follow the recommended notebook order and review all write controls and target paths before writing to cloud storage.
+
+```text
+data-engineering/
+├── README.md
+├── notebooks/
+│   ├── 01_data_ingestion.ipynb
+│   ├── 02_data_cleaning.ipynb
+│   ├── 03_data_transformation.py
+│   └── 04_etl_pipeline.ipynb
+└── sql/
+    ├── database_schema.sql
+    ├── stored_procedures.sql
+    └── warehouse_schema.sql
+```
+
+The SQL scripts do not all use the same dialect: the initial relational schema is MySQL-style, while the warehouse schema and stored procedures target Azure SQL. Review dependencies and execution order before running them.
+
+### 2. Machine Learning — Severity Model
+
+**Directory:** [`machine-learning/`](machine-learning/README.md)
+
+The model is a tuned `HistGradientBoostingClassifier` wrapped in a scikit-learn `Pipeline`. It classifies FAERS reports against the project's severe reported outcome definition: death or hospitalization (`DE` / `HO`). The intended use is ranking reports for further analyst review.
+
+| Item | Documented implementation |
 |:--|:--|
-| **Ingestion** | A Colab notebook pulls RxNav concepts, monthly openFDA events (from 2023) and drug labels for the eight ingredients into **Bronze**. |
-| **Processing** | **Bronze → Silver:** cleaning with data dictionaries, DQ reports and quarantined records; Bronze is never modified. **Silver → Gold:** report deduplication, then patient, case, drug, reaction and fact tables plus a drug–reaction pairs dataset. |
-| **Storage** | ADLS Gen2 holds all layers and the RAG artifacts. Azure SQL warehouse scripts (`dw`, `etl` schemas) are included. |
-| **Machine learning** | The severity model is trained on Gold tables and served as a separate FastAPI service. |
-| **RAG** | See the flow below. |
-| **Application** | Two independent HTTP APIs live in this repository. |
+| Model | `HistGradientBoostingClassifier` in a scikit-learn Pipeline |
+| Target | Death or hospitalization reported for the case |
+| Training data | Gold-layer warehouse tables |
+| Split | Chronological: 64% train, 16% validation, 20% test |
+| Serving | FastAPI (`machine-learning/app.py`) |
+| Main endpoints | `POST /predict`, `POST /predict/batch`, `GET /model-info` |
+| Artifact | `model/severity_model.joblib` and `model/severity_model_info.json` |
 
-### 🔎 RAG flow
+The output score is not a calibrated clinical probability and is not a prediction about an individual patient. See the model card for input fields, preprocessing, thresholds, metrics, and limitations.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0B1F3A','primaryTextColor':'#E6F7F5','primaryBorderColor':'#14B8A6','lineColor':'#2D8CFF','fontSize':'14px'}}}%%
-flowchart LR
-    Q["POST /ask"]:::navy --> RT{"Routing<br/>(local Python)"}:::blue
-    RT -- "unknown drug, no drug,<br/>dosing / interaction / pregnancy" --> REF["Local refusal"]:::navy
-    RT -- "covered drug" --> T{"Reaction term<br/>recognized?"}:::blue
-    T -- "yes" --> M["Term match in<br/>label sections"]:::teal
-    T -- "no" --> E["Embed question<br/>Azure OpenAI"]:::navy --> F["FAISS search<br/>IndexFlatIP"]:::teal
-    M --> AB["Deterministic<br/>answer builder"]:::blue
-    F --> AB
-    FA["FAERS lookup<br/>Gold data"]:::teal --> AB
-    AB --> OUT["Label excerpts + FAERS counts<br/>+ UC5/UC6 placeholder"]:::navy
-    classDef navy fill:#0B1F3A,stroke:#14B8A6,color:#E6F7F5
-    classDef teal fill:#0F4C5C,stroke:#14B8A6,color:#E6F7F5
-    classDef blue fill:#12457A,stroke:#2D8CFF,color:#E6F7F5
-```
+### 3. Deterministic RAG
 
-- **Azure OpenAI generates embeddings only**, and only for questions that name a covered drug but no recognized reaction term. Refusals need no Azure call.
-- **FAISS** does exact similarity search over normalized `text-embedding-3-small` vectors. Retrieval is restricted to the detected ingredient's single-ingredient, non-OTC label chunks.
-- **Python** handles routing, term matching, de-duplication of identical texts and FAERS lookup.
-- **The answer builder** concatenates verbatim excerpts and computed counts. A `CHAT_DEPLOYMENT` setting exists and the notebook has an optional LLM-answer experiment (appendix), but neither is used by the service.
+**Directory:** [`rag/`](rag/README.md)
 
-<p align="right"><a href="#top">↑ Back to top</a></p>
+The RAG service answers questions using two evidence sources:
+
+1. FDA drug-label adverse-reactions sections, quoted with source metadata.
+2. FAERS report counts and shares for supported drug/reaction contexts.
+
+**Answer-generation boundary:** Azure OpenAI is used to create query embeddings for selected retrieval paths. FAISS performs similarity search, while Python routing, matching, FAERS lookup, deduplication, and answer-building code assemble the final response. A generative chat model does not write the user-facing answer in the current service.
+
+| Item | Documented implementation |
+|:--|:--|
+| API framework | FastAPI |
+| Retrieval | FAISS `IndexFlatIP` over normalized embeddings |
+| Embedding deployment | Azure OpenAI `text-embedding-3-small` |
+| Main endpoints | `GET /health`, `POST /ask` |
+| Coverage | Eight supported ingredients; FDA label adverse-reactions sections |
+| Answer content | Label excerpts, FAERS observations, and a fixed UC5/UC6 unavailable message |
+
+Questions outside the supported coverage or scope are refused or identified as unanswered. Every answer ends with “This is not medical advice.”
+
+### 4. Web Application
+
+**Directory:** [`web/`](web/README.md)
+
+The web layer currently contains a static multi-page frontend and a Flask backend integration layer.
+
+**Frontend pages**
+
+| Page | File | Purpose |
+|:--|:--|:--|
+| Dashboard | `web/frontend/index.html` | KPI cards, monthly trend, risk distribution, top ingredients, and signal-table area |
+| Drug Explorer | `web/frontend/drug-explorer.html` | Active-ingredient search and basic profile display |
+| AI Intelligence | `web/frontend/intelligence.html` | RAG chat and severity-model prediction interface |
+| Analytics | `web/frontend/analytics.html` | Summary values and Chart.js visualizations |
+| About | `web/frontend/about.html` | Project overview, objectives, architecture, and technologies |
+| Our Team | `web/frontend/team.html` | Team cards and contributor placeholders |
+
+**Frontend stack:** HTML5, CSS3, Vanilla JavaScript, Bootstrap 5.3.3, Bootstrap Icons, Chart.js, and Fetch API. No React or npm build is required by the current files.
+
+**Web backend:** Flask API that queries Azure SQL and forwards RAG/ML requests to the separate services. The implementation is currently in `web/backend/backend_code.ipynb`; `web/backend/main.py` is empty. The notebook expects its database connection objects/helpers to be supplied by the runtime.
+
+See [`web/README.md`](web/README.md), [`web/frontend/README.md`](web/frontend/README.md), and [`web/backend/README.md`](web/backend/README.md) for the current implementation details and run instructions.
 
 ---
 
@@ -143,213 +243,184 @@ flowchart LR
 
 | Area | Technologies |
 |:--|:--|
-| 🧱 **Data Engineering** | Python, pandas, NumPy, PyArrow (Parquet), Google Colab; openFDA and RxNav APIs; T-SQL (Azure SQL) and MySQL-style scripts |
-| 🧪 **Machine Learning** | scikit-learn `HistGradientBoostingClassifier` in a `Pipeline`, joblib |
-| 🔎 **RAG** | Azure OpenAI `text-embedding-3-small`, FAISS (`faiss-cpu`), Python |
-| ⚙️ **Backend & API** | FastAPI, Uvicorn, Pydantic, pytest, httpx |
-| ☁️ **Cloud & Infrastructure** | Azure Data Lake Storage Gen2, Azure OpenAI, `DefaultAzureCredential` (no stored keys), Docker (severity service only) |
-
-<p align="right"><a href="#top">↑ Back to top</a></p>
+| 🧱 **Data Engineering** | Python, pandas, NumPy, PyArrow, Google Colab, openFDA, RxNav/RxNorm, T-SQL / Azure SQL, ADLS Gen2 |
+| 🧪 **Machine Learning** | scikit-learn `HistGradientBoostingClassifier`, joblib, FastAPI |
+| 🔎 **RAG** | Azure OpenAI embeddings, FAISS, FastAPI, Python |
+| 🌐 **Web Frontend** | HTML5, CSS3, Vanilla JavaScript, Bootstrap, Bootstrap Icons, Chart.js |
+| ⚙️ **Web API** | Flask, Flask-CORS, Requests, pyodbc, SQLAlchemy (dependency listed) |
+| ☁️ **Cloud & Infrastructure** | Azure Data Lake Storage Gen2, Azure SQL, Azure OpenAI, Azure Identity, Docker (severity service) |
 
 ---
 
 ## 📈 Results & Evaluation
 
-> Figures below are read from repository artifacts (`severity_model_info.json`, saved notebook outputs, `rag/README.md`). **No result was reproduced by re-running code for this README.**
+> Values in this section are reproduced from the repository documentation and committed model metadata references. This README does not claim that the pipelines or tests were rerun while updating the document.
 
-### 🗂️ Dataset Overview
+### Dataset overview
 
-| Item | Value | Evidence |
-|:--|:--|:--|
-| Ingredients | 8 | Ingestion notebook |
-| FAERS window | Monthly files from 2023 | Ingestion notebook |
-| Gold `dim_case` / `dim_patient` | 333,475 rows each | ML notebook output |
-| Gold `dim_drug` | 5,632 rows | ML notebook output |
-| Gold `fact_drug_safety` | 1,584,669 rows | ML notebook output |
-| **ML modeling population** | **329,700 reports** (about 33% severe) | ML notebook output |
+| Item | Documented value | Source |
+|:--|--:|:--|
+| Ingredients in project coverage | 8 | Data Engineering / RAG documentation |
+| Gold `dim_case` / `dim_patient` | 333,475 rows each | Saved ML notebook output, as recorded in project README |
+| Gold `dim_drug` | 5,632 rows | Saved ML notebook output, as recorded in project README |
+| Gold `fact_drug_safety` | 1,584,669 rows | Saved ML notebook output, as recorded in project README |
+| ML modeling population | 329,700 reports | Saved ML notebook output, as recorded in project README |
 
-The modeling population is 3,775 reports smaller than `dim_case`.
+The ML modeling population is not identical to the warehouse case-dimension row count. See [`machine-learning/README.md`](machine-learning/README.md) for the dataset construction details.
 
-### 🧪 ML Performance
+### Severity model test metrics
 
-**Task:** classify a FAERS report as severe (death or hospitalization) for triage. **Split:** chronological by receive date, 64% train / 16% validation / 20% test (65,940 reports, the most recent). The final model was refit on train + validation and evaluated once on the test set.
+The repository's model metadata reports the following test metrics at the shipped threshold of `0.4`:
 
 | ROC-AUC | PR-AUC | Recall | Precision | F1 | Accuracy |
-|:-:|:-:|:-:|:-:|:-:|:-:|
-| **0.830** | **0.709** | **0.852** | **0.522** | 0.647 | 0.70 |
+|:--:|:--:|:--:|:--:|:--:|:--:|
+| **0.830** | **0.709** | **0.852** | **0.522** | **0.647** | **0.70** |
 
-*Test set, shipped threshold 0.4. Source: `severity_model_info.json`. Base rate of severe reports is about 33%.*
+The severe-report base rate is documented at approximately 33%. Because class weighting is used, the model score must not be interpreted as a calibrated probability. The threshold and metric values are dataset- and time-period-specific, not guarantees of future performance.
 
-<details>
-<summary><b>📊 Model comparison and risk tiers</b></summary>
+### RAG implementation and testing
 
-<br />
-
-| Candidate (validation, threshold 0.4) | ROC-AUC | PR-AUC |
-|:--|:-:|:-:|
-| **HistGradientBoosting (tuned), shipped** | **0.844** | **0.727** |
-| HistGradientBoosting (default) | 0.822 | 0.690 |
-| Random Forest | 0.777 | 0.630 |
-| Logistic Regression | 0.773 | 0.598 |
-
-| Risk tier (score) | Share of test reports | Actual severe rate |
-|:--|:-:|:-:|
-| 🟢 Low (< 0.4) | 47% | 10% |
-| 🟡 Medium (0.4 to < 0.7) | 32% | 39% |
-| 🔴 High (≥ 0.7) | 21% | 71% |
-
-</details>
-
-Leakage control: outcome-revealing reaction terms (for example death, hospitalisation, cardiac arrest) are excluded, and the 150 reaction features are chosen from training reports only. The score is **not a calibrated probability** (`class_weight="balanced"`); use it for ranking and tiers. Details: [`machine-learning/README.md`](machine-learning/README.md).
-
-### 🔎 RAG Implementation
-
-The repository contains **no answer-quality metrics** for RAG. What is documented:
-
-| Item | Status |
+| Item | Documented status |
 |:--|:--|
-| Corpus and index | 8,696 chunks, 951 label sections (570 usable), exact `IndexFlatIP` search. 📋 *Reported in `rag/README.md`, not re-run.* |
-| FAERS consistency | Per-drug report counts are compared with fixed expected values at load time (`rag/app/data.py`; e.g. ibuprofen 16,729, metformin 15,876, lisinopril 2,559). |
-| Regression baseline | Answers compared with a saved baseline (`results_v2.json`, stored in ADLS and downloaded by `python -m rag.app.storage`). |
+| Label/FAISS corpus | 8,696 chunks; 951 label sections, 570 usable (as reported in `rag/README.md`) |
+| Retrieval | Exact FAISS `IndexFlatIP` search over normalized vectors |
+| Final answer | Deterministic Python assembly; no current generative chat-model answer step |
+| UC5/UC6 | Analytical output is not currently available; answer includes a fixed unavailable message |
+| Test results | RAG README records 55 passed / 30 skipped offline, and 85 passed with Azure-gated tests enabled at the documented check date |
 
-### ✅ Testing
-
-<details>
-<summary><b>🧪 Test coverage and validation status</b></summary>
-
-<br />
-
-| Type | Scope | Status |
-|:--|:--|:--|
-| **Offline tests** | Routing, refusals, API behavior, baseline comparison for non-Azure questions (`rag/tests/`) | 📋 55 passed, 30 skipped (reported) |
-| **Azure integration tests** | Questions requiring query embeddings; enabled with `RUN_AZURE_TESTS=1` and `az login` | 📋 85 passed in total with these enabled (reported) |
-| **ML validation** | Chronological validation/test evaluation inside the notebook; no automated tests | ✅ Outputs saved in notebook |
-| **Data-pipeline validation** | DQ reports and read-back checks (Silver), validation against expected warehouse values (Gold ETL) | ✅ Implemented in notebooks; no automated tests |
-
-📋 = reported by the authors, not re-run here. Tests need `az login` and the ADLS evaluation baseline, even the offline ones.
-
-</details>
-
-<p align="right"><a href="#top">↑ Back to top</a></p>
-
----
-
-## 🖼️ Application Preview
-
-The web application is built by the team but not yet uploaded, so no screenshots are included. The RAG API can be demonstrated today. The question below comes from the project's evaluation cases:
-
-<!-- Add a screenshot of the FastAPI Swagger page (http://127.0.0.1:8000/docs) here:
-<p align="center"><img src="assets/swagger-docs.png" alt="Curelytics RAG API docs" width="80%" /></p>
--->
-
-```http
-POST /ask
-{"question": "Does lisinopril cause cough?"}
-```
-
-```json
-{"question": "Does lisinopril cause cough?", "route": "ok", "answer": "<three-part answer>"}
-```
-
-| Part | Content |
-|:--|:--|
-| 1. 📄 FDA label | Verbatim excerpts with source section, `set_id` and label date |
-| 2. 📊 FAERS observations | Report counts and shares (co-occurrence) |
-| 3. 🧬 Analytical findings (UC5/UC6) | Currently a fixed "not available" line |
-
-Every answer ends with *"This is not medical advice."* `route` is `ok`, `refuse_unknown_drug`, `no_drug` or `pure_oos`. The severity API returns `severe_probability`, `predicted_severe`, `risk_tier`, `threshold` and `unseen_values`.
-
-<p align="right"><a href="#top">↑ Back to top</a></p>
-
----
-
-## 🗂️ Repository Structure
-
-```
-.
-├── data-engineering/     Colab notebooks (ingestion, cleaning, Silver→Gold ETL) and SQL scripts
-├── machine-learning/     Severity model, training notebook, FastAPI app, Dockerfile
-├── rag/                  RAG service (app/), tests/, embedding and index build notebook
-├── web/                  Placeholders for the web application (empty)
-├── docs/                 Planning PDF, presentation, infographic, diagrams
-├── assets/               cover.png
-├── .env.example          Non-secret settings for the RAG service
-├── requirements.txt      Pinned runtime dependencies (RAG service)
-├── requirements-dev.txt  Runtime + pytest, httpx
-└── LICENSE               MIT
-```
-
-| Component | Documentation |
-|:--|:--|
-| 🧱 Data engineering | [`data-engineering/README.md`](data-engineering/README.md) |
-| 🧪 Machine learning | [`machine-learning/README.md`](machine-learning/README.md) |
-| 🔎 RAG service | [`rag/README.md`](rag/README.md) |
-| 🌐 Web | [`web/README.md`](web/README.md) · [backend](web/backend/README.md) · [frontend](web/frontend/README.md) |
-| 📚 Project documents | [`docs/README.md`](docs/README.md) |
-
-<p align="right"><a href="#top">↑ Back to top</a></p>
+The recorded RAG results are reported test outputs, not a fresh test run as part of this README update. See [`rag/README.md`](rag/README.md) for its verification date and test prerequisites.
 
 ---
 
 ## 🚀 Getting Started
 
-**Prerequisites**
+Each component has its own dependencies and runtime. There is no single command that starts the entire platform.
 
-- Python 3.11 (RAG service verified by the authors on Windows with 3.11.1; other versions untested)
-- Azure CLI, plus an account with the *Cognitive Services OpenAI User* role on the Azure OpenAI resource and read access to the ADLS filesystem named in [`.env.example`](.env.example)
-- Optional: Docker (severity service), Google Colab (data notebooks)
-
-**RAG service** (from the repository root; full guide in [`rag/README.md`](rag/README.md))
+### 1. Clone the repository
 
 ```bash
+git clone https://github.com/Usf132/drug-safety-intelligence.git
+cd drug-safety-intelligence
+```
+
+### 2. Data Engineering pipeline
+
+Open the notebooks in Google Colab and follow the execution sequence in [`data-engineering/README.md`](data-engineering/README.md):
+
+1. `01_data_ingestion.ipynb`
+2. `02_data_cleaning.ipynb`
+3. `03_data_transformation.py` (transformation functions used by the Gold workflow)
+4. `04_etl_pipeline.ipynb`
+
+Configure Google Drive, source/API access, Azure authentication, ADLS paths, and all write controls before executing cloud writes. Start with dry-run settings where supported.
+
+### 3. Run the RAG API
+
+The documented local setup uses Python 3.11 and an Azure CLI login for the required Azure resources. From the repository root, create/activate a virtual environment, then:
+
+```powershell
 pip install -r requirements-dev.txt
 az login
-python -m rag.app.storage     # download and verify the evaluation baseline
-python -m rag.app.data        # download and load labels, FAERS data and the FAISS index
+python -m rag.app.storage
+python -m rag.app.data
 python -m uvicorn rag.app.api:app --port 8000
-python -m pytest -q           # tests
 ```
 
-Open `http://127.0.0.1:8000/health` and `/docs`.
+Health check: `http://127.0.0.1:8000/health`  
+API docs: `http://127.0.0.1:8000/docs`
 
-**Severity service** (from `machine-learning/`; see [`machine-learning/README.md`](machine-learning/README.md))
+The RAG service needs access to its ADLS source files and Azure OpenAI embedding resource. Follow [`rag/README.md`](rag/README.md) for required roles, settings, cache behavior, smoke tests, and test execution.
+
+### 4. Run the severity model API
+
+The ML service is documented separately under [`machine-learning/`](machine-learning/README.md). Install its dependencies and start its FastAPI app from the correct working directory according to that README. The endpoint paths include `/predict`, `/predict/batch`, and `/model-info`.
+
+> [!NOTE]
+> The exact ML runtime and model artifact setup are documented in the ML README. Do not assume the RAG requirements file is interchangeable with the ML requirements file.
+
+### 5. Run the Web frontend
+
+From the repository root:
 
 ```bash
-pip install -r requirements.txt
-uvicorn app:app --port 8000
+cd web/frontend
+python -m http.server 5501
 ```
 
-**Data pipeline:** run the Colab notebooks in order `01` → `02` → `04` (`03_data_transformation.py` holds the Silver → Gold functions). See [`data-engineering/README.md`](data-engineering/README.md).
+Open `http://localhost:5501`. The frontend uses CDN-hosted Bootstrap, Bootstrap Icons, and Chart.js, so browser access to those CDNs is required.
 
-<p align="right"><a href="#top">↑ Back to top</a></p>
+### 6. Run the Web backend integration
 
----
+The Web API is implemented in `web/backend/backend_code.ipynb`, not in `main.py`. Open the notebook in Google Colab or a compatible Jupyter runtime, install dependencies listed in [`web/backend/README.md`](web/backend/README.md), configure the Azure SQL connection helpers and RAG key, execute the notebook cells, and start its Flask server thread.
 
-## ⚠️ Limitations & Disclaimer
+The notebook does not provide a complete standalone production deployment. If the frontend is to call the Flask service, configure `API_BASE_URL` in `web/frontend/assets/js/api.js` to the backend URL reachable from the browser, and configure Flask CORS for the frontend origin.
 
-**Analytical**
-
-- FAERS data is voluntary, under-reported and partly duplicated. Counts show **co-occurrence in reports, not incidence, risk or causation**.
-- FAERS figures use the primary suspect drug; combination products are counted separately.
-- The severity score ranks reports; it is not a calibrated probability, not clinical advice, and reflects reporting patterns that drift over time.
-
-**Technical**
-
-- Eight drugs only. RAG covers label adverse-reactions sections; dosing, interactions, contraindications, boxed warnings and pregnancy are refused or noted as unanswered.
-- Label tables are flattened in the source text, so some excerpts lack headings or end mid-sentence.
-- UC5/UC6 analytical findings do not exist yet.
-- Neither API has authentication; the RAG service has no CORS setup or deployment configuration.
-- The web application is not yet in this repository. Notebooks are Colab-specific, and SQL scripts were not verified against a live database.
-- [`docs/planning_documentation.pdf`](docs/planning_documentation.pdf) describes the original plan, which differs from the implementation in places.
-
-> Outputs are informational and are **not medical advice**.
-
-<p align="right"><a href="#top">↑ Back to top</a></p>
+> [!IMPORTANT]
+> Running the frontend, Flask proxy, RAG service, and ML service are separate operations. The static frontend will not start those services automatically.
 
 ---
 
-<a id="meet-the-team"></a>
-<h2 align="center">👥 Meet the Team</h2>
+## 🔗 Documentation Map
+
+| Project area | README / reference | What it covers |
+|:--|:--|:--|
+| Overall project | [`README.md`](README.md) | Main entry point, architecture, results, and run paths |
+| Data Engineering | [`data-engineering/README.md`](data-engineering/README.md) | Ingestion, cleaning, transformations, Gold outputs, and SQL assets |
+| Machine Learning | [`machine-learning/README.md`](machine-learning/README.md) | Model card, features, evaluation, inference API, and responsible use |
+| RAG | [`rag/README.md`](rag/README.md) | Retrieval workflow, evidence sources, API, cache, tests, and limitations |
+| Web overview | [`web/README.md`](web/README.md) | Frontend/backend architecture and integration |
+| Web frontend | [`web/frontend/README.md`](web/frontend/README.md) | Pages, static assets, API client, configuration, and browser behavior |
+| Web backend | [`web/backend/README.md`](web/backend/README.md) | Flask routes, database access, proxy services, notebook setup, and limitations |
+| Project documents | [`docs/README.md`](docs/README.md) | Planning and project documentation artifacts |
+
+---
+
+## ⚠️ Limitations & Responsible Use
+
+### Data and analytical limitations
+
+- FAERS is a voluntary spontaneous-reporting system. Reports may be under-reported, duplicated, incomplete, or affected by reporting biases.
+- Report counts and drug–event co-occurrence describe submitted reports; they are not incidence rates, causal effects, or patient-level risk estimates.
+- The current project coverage is limited to the eight documented ingredients.
+- RAG label coverage focuses on adverse-reactions sections. Dosing, interactions, contraindications, boxed warnings, and pregnancy-related questions are outside supported coverage or are refused/not answered.
+- UC5/UC6 analytical findings are not currently implemented in the RAG answer.
+
+### Machine-learning limitations
+
+- The model predicts a report-level label derived from death or hospitalization fields, not an individual's future clinical outcome.
+- Its score is not calibrated as a clinical probability; class weighting influences score interpretation.
+- The feature set, target definition, and reporting patterns are dependent on the available historical dataset and can drift over time.
+- Model output is for exploratory report prioritization and requires human review.
+
+### Web integration limitations
+
+- The Flask backend is currently notebook-based. `web/backend/main.py` is empty and is not a ready-to-run app entry point.
+- The notebook expects runtime-provided SQL connection objects/helpers.
+- The frontend currently contains an environment-specific ngrok base URL that may expire or change.
+- The frontend calls `GET /` through a `health()` wrapper, but the current Flask notebook does not implement that route.
+- The frontend `signals()` method returns an empty array; Dashboard signal rows and the risk chart derived from signal rows are therefore not populated through that path.
+- The drug-profile endpoint currently returns an empty `effects` array.
+- The Analytics UI exposes period/ingredient filters, but the current API client does not apply those values as server-side filters to `/api/dashboard`.
+- The ML prediction helper in the frontend uses a fixed illustrative example profile rather than patient-entered data.
+- The navigation status label is not a live health check of the Flask backend.
+- The team image files are empty placeholders; names, roles, biographies, and LinkedIn links on the team page need approved final content.
+- The Flask notebook's wildcard CORS behavior is permissive development configuration and must be restricted before production use.
+- A complete production deployment configuration for the Flask Web API is not currently included.
+
+### Security and privacy
+
+- Keep API keys, Azure credentials, and SQL connection strings on the server side; never place them in browser JavaScript.
+- Use HTTPS for deployed web and API services.
+- Restrict CORS to approved frontend origins and required methods/headers.
+- Add appropriate authentication, authorization, and rate limiting before exposing APIs publicly.
+- Do not submit personally identifiable or confidential patient information to the demo application.
+
+> [!WARNING]
+> Curelytics is an educational and research-oriented software project. Its outputs require context and qualified review and must not be used as the sole basis for medical or pharmacovigilance decisions.
+
+---
+
+## 👥 Meet the Team
 
 <table align="center">
   <tr>
@@ -360,8 +431,7 @@ uvicorn app:app --port 8000
       </a>
       <br /><br />
       <img src="https://img.shields.io/badge/AI%20Engineer-0A66C2?style=flat-square" alt="AI Engineer" />
-      <br />
-      <sub>Team Leader · Data Engineer</sub>
+      <br /><sub>Team Leader · Data Engineer</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/MariamAbdelaziz21">
@@ -370,8 +440,7 @@ uvicorn app:app --port 8000
       </a>
       <br /><br />
       <img src="https://img.shields.io/badge/ML%20Engineer-8250DF?style=flat-square" alt="ML Engineer" />
-      <br />
-      <sub>Data Engineer</sub>
+      <br /><sub>Data Engineer</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/ohanna725">
@@ -380,8 +449,7 @@ uvicorn app:app --port 8000
       </a>
       <br /><br />
       <img src="https://img.shields.io/badge/ETL%20%26%20Warehouse-D97706?style=flat-square" alt="ETL & Warehouse" />
-      <br />
-      <sub>Data Engineer</sub>
+      <br /><sub>Data Engineer</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/ran-da25">
@@ -390,8 +458,7 @@ uvicorn app:app --port 8000
       </a>
       <br /><br />
       <img src="https://img.shields.io/badge/Backend-16A34A?style=flat-square" alt="Backend" />
-      <br />
-      <sub>Data Engineer</sub>
+      <br /><sub>Data Engineer</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Abanob-Ayman">
@@ -400,58 +467,25 @@ uvicorn app:app --port 8000
       </a>
       <br /><br />
       <img src="https://img.shields.io/badge/Frontend-DB2777?style=flat-square" alt="Frontend" />
-      <br />
-      <sub>Data Engineer</sub>
+      <br /><sub>Data Engineer</sub>
     </td>
   </tr>
 </table>
 
-<br />
+### Team contributions
 
-<table align="center">
-  <thead>
-    <tr>
-      <th align="left">Member</th>
-      <th align="left">Key Contributions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><b><a href="https://github.com/Usf132">Youssef Saad</a></b></td>
-      <td>🏗️ Project architecture &nbsp;·&nbsp; ☁️ Azure infrastructure &nbsp;·&nbsp; 🤖 RAG implementation &nbsp;·&nbsp; 🗄️ Warehouse development &nbsp;·&nbsp; 🧹 Data cleaning &nbsp;·&nbsp; 📝 Documentation</td>
-    </tr>
-    <tr>
-      <td><b><a href="https://github.com/MariamAbdelaziz21">Mariam Abdelaziz</a></b></td>
-      <td>📥 Data ingestion &nbsp;·&nbsp; 🧠 Severity classification model &nbsp;·&nbsp; ⚡ FastAPI service &nbsp;·&nbsp; 🐳 Docker configuration</td>
-    </tr>
-    <tr>
-      <td><b><a href="https://github.com/ohanna725">Olivia Hanna</a></b></td>
-      <td>🧩 Database design &nbsp;·&nbsp; 🏛️ Warehouse schema &nbsp;·&nbsp; ⚙️ Stored procedures &nbsp;·&nbsp; 🔄 ETL pipeline</td>
-    </tr>
-    <tr>
-      <td><b><a href="https://github.com/ran-da25">Randa Gomaa</a></b></td>
-      <td>🏛️ Warehouse architecture &nbsp;·&nbsp; 🔌 Backend integration of RAG and ML services</td>
-    </tr>
-    <tr>
-      <td><b><a href="https://github.com/Abanob-Ayman">Abanoub Ayman</a></b></td>
-      <td>📋 Requirements documentation &nbsp;·&nbsp; 📊 Dashboard &nbsp;·&nbsp; 🌐 Website frontend</td>
-    </tr>
-  </tbody>
-</table>
-
-<p align="center">
-  <strong>Shared Expertise:</strong> Data Engineering · ETL · Data Warehousing
-</p>
-
-<br />
-
-
-Original documentation sections are attributed per member in [`docs/README.md`](docs/README.md).
+| Member | Key contributions documented in the project |
+|:--|:--|
+| [Youssef Saad](https://github.com/Usf132) | Project architecture, Azure infrastructure, RAG implementation, warehouse development, data cleaning, and documentation |
+| [Mariam Abdelaziz](https://github.com/MariamAbdelaziz21) | Data ingestion, severity classification model, FastAPI service, and Docker configuration |
+| [Olivia Hanna](https://github.com/ohanna725) | Database design, warehouse schema, stored procedures, and ETL pipeline |
+| [Randa Gomaa](https://github.com/ran-da25) | Warehouse architecture and backend integration of RAG and ML services |
+| [Abanoub Ayman](https://github.com/Abanob-Ayman) | Requirements documentation, dashboard, and website frontend |
 
 ---
 
 ## 📄 License
 
-Released under the **MIT License**. See [LICENSE](LICENSE).
+Released under the **MIT License**. See [`LICENSE`](LICENSE).
 
 <p align="right"><a href="#top">↑ Back to top</a></p>
