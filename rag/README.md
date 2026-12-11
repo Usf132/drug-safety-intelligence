@@ -1,60 +1,177 @@
-# Curelytics drug safety RAG
+<div align="center">
 
-Question answering over FDA label adverse-reactions sections and FAERS reports for 8 drugs:
-acetaminophen, amoxicillin, atorvastatin, ibuprofen, lisinopril, metformin, omeprazole, sertraline.
+# 🧠 Curelytics Drug Safety RAG
 
-The code writes the whole answer. No LLM-generated text reaches the user. An answer has three parts:
+### Retrieval-Augmented Question Answering
 
-1. FDA label: verbatim excerpts from adverse-reactions sections, with source section, set_id and label date.
-2. FAERS observations: report counts and shares. These are co-occurrence in spontaneous reports,
-   not incidence, risk or causation.
-3. UC5/UC6 analytical findings: currently always "No UC5/UC6 analytical output is available."
+*Evidence-grounded answers over FDA drug-label adverse-reaction sections and FAERS spontaneous reports.*
 
-Every answer ends with "This is not medical advice."
+**Drug Safety Intelligence Platform · Curelytics**
 
-Last checked against the repo state of 2026-12-06 (85 tests passing with Azure tests enabled).
+![Coverage](https://img.shields.io/badge/coverage-8%20drugs-blue?style=flat-square)
+![API](https://img.shields.io/badge/API-FastAPI-009688?style=flat-square)
+![Retrieval](https://img.shields.io/badge/retrieval-FAISS-orange?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-85%20passing-brightgreen?style=flat-square)
 
-## Project structure
+[Overview](#-overview) · [Architecture](#-how-it-works) · [Structure](#-project-structure) · [Setup](#-setup) · [API](#-run-the-api) · [Testing](#-testing) · [Limitations](#-limitations--responsible-use)
 
+</div>
+
+> [!IMPORTANT]
+> **Medical-safety disclaimer:** This service provides source-grounded information from FDA drug labels and FAERS reports. FAERS counts describe spontaneous-report co-occurrence; they are not incidence rates, proof of risk, or evidence of causation. Every answer ends with **“This is not medical advice.”** The service does not diagnose, recommend treatment, or replace professional pharmacovigilance.
+
+---
+
+## 🎯 Overview
+
+Curelytics RAG is a retrieval-backed question-answering service over two data sources: FDA drug-label **adverse-reactions** sections and FDA **FAERS** reports. It currently covers eight ingredients:
+
+| Covered ingredients |
+|:--------------------|
+| Acetaminophen · Amoxicillin · Atorvastatin · Ibuprofen |
+| Lisinopril · Metformin · Omeprazole · Sertraline |
+
+The implementation is intentionally evidence-first: **the application code writes the complete answer**. Retrieved source text and computed FAERS statistics are assembled into a deterministic response; no LLM-generated chat text is sent to the user.
+
+### What an answer contains
+
+| Part | Content | Interpretation |
+|:-----|:--------|:---------------|
+| **1. FDA label evidence** | Verbatim excerpts from adverse-reactions sections, with source section, `set_id`, and label date. | Quoted label content, not a generated summary. |
+| **2. FAERS observations** | Report counts and shares for the selected drug and reaction context. | Descriptive co-occurrence in spontaneous reports, not incidence, risk, or causation. |
+| **3. UC5/UC6 analytical findings** | A fixed message: `No UC5/UC6 analytical output is available.` | No UC5/UC6 output is currently connected to this answer. |
+
+Every answer—including refusal responses—ends with **“This is not medical advice.”**
+
+**Implementation status:** The repository state was last checked on 6 December 2026. At that check, 85 tests passed with Azure-gated tests enabled. See [Testing](#-testing) and [Current verification notes](#current-verification-notes).
+
+---
+
+## 🔄 How It Works
+
+```mermaid
+flowchart TD
+    A["User question"] --> B["Routing & scope checks"]
+    B --> C{"Covered drug and in-scope?"}
+    C -->|No| D["Local refusal / scope response"]
+    C -->|Yes| E["Recognize reaction terms"]
+    E --> F{"Embedding retrieval needed?"}
+    F -->|No| G["Local term matching"]
+    F -->|Yes| H["Azure OpenAI query embedding"]
+    H --> I["FAISS similarity search"]
+    I --> J["De-duplicate retrieved chunks"]
+    G --> K["FDA label excerpts + FAERS lookup"]
+    J --> K
+    K --> L["Deterministic answer assembly"]
+    D --> M["Append safety disclaimer"]
+    L --> M
+    M --> N["POST /ask response"]
 ```
+
+### Retrieval and response design
+
+- **Routing first:** the service detects covered drugs, recognized reaction terms, unknown drugs, and out-of-scope questions before attempting retrieval.
+- **Embedding retrieval when needed:** `text-embedding-3-small` is called only for questions that name a covered drug but do not name a recognized reaction term.
+- **FAISS search:** the query vector is searched against the local FAISS index, followed by result de-duplication.
+- **Deterministic answer construction:** `answer.py` combines verbatim FDA label excerpts and computed FAERS observations into the final response.
+- **Local refusals:** unknown-drug, no-drug, dose, interaction, and pregnancy-type requests are handled without an Azure OpenAI embedding call.
+
+> [!NOTE]
+> Azure OpenAI is used for **query embeddings only** in the current implementation. `CHAT_DEPLOYMENT` is configured, but the code makes no chat-model call. The RAG service does not generate free-form answers with an LLM.
+
+---
+
+## 🧱 Project Structure
+
+```text
 drug-safety-intelligence/
-  .env.example            names and default values of the 6 settings (no secrets)
-  requirements.txt        runtime dependencies (pinned)
-  requirements-dev.txt    runtime + test dependencies (pinned)
-  rag/
-    README.md
-    app/
-      config.py           settings from environment variables and optional root .env
-      auth.py             one shared DefaultAzureCredential and the Azure OpenAI client
-      storage.py          ADLS access: cached downloads, create-only uploads, evaluation baseline fetch
-      data.py             loads labels, FAERS tables and the FAISS index into memory (once)
-      routing.py          drug detection, unknown-drug and out-of-scope detection, term matching
-      faers.py            FAERS lookup for one covered drug
-      retrieval.py        query embedding (Azure OpenAI) + FAISS search with de-duplication
-      answer.py           ask_det2: builds the full answer text
-      api.py              FastAPI app: GET /health, POST /ask
-    tests/
-      test_routing.py     routing and refusal classification (18 tests)
-      test_answers.py     answers compared with the saved baseline results_v2.json (42 tests)
-      test_refusals.py    disclaimer on refusals and the exact v1 -> v2 diff (10 tests)
-      test_api.py         HTTP behaviour via TestClient (15 tests)
-    cache/                local copies of ADLS data (git-ignore it; see .gitignore)
+├── .env.example                 # Six settings and defaults; no secrets
+├── requirements.txt             # Pinned runtime dependencies
+├── requirements-dev.txt         # Runtime + test dependencies
+└── rag/
+    ├── README.md
+    ├── app/
+    │   ├── config.py            # Environment settings and optional root .env
+    │   ├── auth.py              # Shared DefaultAzureCredential and Azure OpenAI client
+    │   ├── storage.py           # ADLS access, cached downloads, create-only uploads, baseline fetch
+    │   ├── data.py              # Loads label, FAERS, and FAISS data into memory once
+    │   ├── routing.py           # Drug detection, scope checks, and term matching
+    │   ├── faers.py             # FAERS lookup for one covered drug
+    │   ├── retrieval.py         # Query embeddings, FAISS search, and de-duplication
+    │   ├── answer.py            # Builds the complete answer text
+    │   └── api.py               # FastAPI: GET /health and POST /ask
+    ├── tests/
+    │   ├── test_routing.py     # Routing and refusal classification (18 tests)
+    │   ├── test_answers.py     # Answer regression against results_v2.json (42 tests)
+    │   ├── test_refusals.py    # Disclaimer and v1 → v2 refusal regression (10 tests)
+    │   └── test_api.py         # HTTP behavior via TestClient (15 tests)
+    └── cache/                  # Local ADLS data copies; keep Git-ignored
 ```
 
-`web/backend/main.py` is not used by this service.
+`web/backend/main.py` is **not** used by this RAG service.
 
-Where Azure is used:
+---
 
-- Query embeddings (`text-embedding-3-small`) in `retrieval.py`. This is only needed for questions that
-  name a covered drug and do not name a recognised reaction term.
-- ADLS downloads, on first use of each data file.
-- Refusals (unknown drug, no drug, dose/interaction/pregnancy-type questions) are answered locally.
+## ☁️ Azure Services & Settings
 
-The `CHAT_DEPLOYMENT` setting exists, but the current code makes no chat-model call.
+### Where Azure is used
 
-## 1. Python environment (Windows PowerShell)
+| Service / resource | Purpose | When accessed |
+|:-------------------|:--------|:--------------|
+| Azure OpenAI embedding deployment | Creates query embeddings with `text-embedding-3-small`. | Only for covered-drug questions without a recognized reaction term. |
+| Azure Data Lake Storage (ADLS) | Stores label, FAERS, FAISS index, and evaluation-baseline files. | Files are downloaded on first use and cached locally. |
+| Azure CLI / `DefaultAzureCredential` | Authenticates local development without storing keys. | During Azure resource access. |
 
-Verified with Python 3.11.1 and Windows PowerShell. Other Python versions are untested.
+### Settings
+
+`.env.example` lists six settings. `config.py` supplies the same defaults, so a root `.env` file is optional.
+
+| Variable | Default | Used by |
+|:---------|:--------|:-------|
+| `AZURE_OPENAI_ENDPOINT` | `https://aif-curelytics-2026.openai.azure.com` | Query embeddings |
+| `AZURE_OPENAI_API_VERSION` | `2024-10-21` | Query embeddings |
+| `EMBED_DEPLOYMENT` | `text-embedding-3-small` | 1536-dimensional query embeddings; matches the FAISS index |
+| `CHAT_DEPLOYMENT` | `gpt-4.1-mini` | Not used by the current code |
+| `ADLS_ACCOUNT` | `usfdata2026` | Storage |
+| `ADLS_FILESYSTEM` | `drugsafetyplatform` | Storage filesystem |
+
+To create a local settings file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+`config.py` reads `.env` from the repository root. Environment variables take precedence over `.env` values. Put only non-secret configuration values in the file. **Check that `.env` is covered by `.gitignore` before committing**; the repository configuration was not confirmed by this documentation review.
+
+### Azure sign-in and access
+
+The application uses `DefaultAzureCredential`. In local development, it uses the authenticated Azure CLI session; no access keys are stored in the project.
+
+```powershell
+az login
+az account show --query "{user:user.name, subscriptionId:id, sub:name}" -o json
+```
+
+The verified setup used the **Azure for Students** subscription. If the CLI selects a different subscription, switch to the intended one:
+
+```powershell
+az account set --subscription <subscription-id>
+```
+
+Required permissions for the signed-in identity:
+
+- **Cognitive Services OpenAI User** on Foundry resource `aif-curelytics-2026`.
+- Read access to ADLS account `usfdata2026`, filesystem `drugsafetyplatform`.
+
+Do not put subscription identifiers, credentials, or secrets in this README or in committed configuration files.
+
+---
+
+## ⚙️ Setup
+
+### 1. Create and activate a Python environment
+
+The verified local setup used **Python 3.11.1** and Windows PowerShell. Other Python versions and platforms are untested.
 
 ```powershell
 Set-Location "<path to your clone of drug-safety-intelligence>"
@@ -63,127 +180,157 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-The prompt must start with `(.venv)`. Without it, `python` is the system Python, and commands fail with
-`No module named 'dotenv'` or `No module named pytest`. Check which interpreter is active:
+Confirm that the virtual environment is active and that the expected packages are available:
 
 ```powershell
 python -c "import sys, dotenv, pytest; print(sys.executable)"
 ```
 
-The printed path must end with `.venv\Scripts\python.exe`. Activate the venv again in every new terminal.
+The interpreter path should end with `.venv\Scripts\python.exe`. Activate the environment again in every new terminal. If it is not active, commands may use the system Python and fail with errors such as `No module named 'dotenv'` or `No module named 'pytest'`.
 
-## 2. Install dependencies
+### 2. Install dependencies
 
-To run the API and the tests (recommended for development):
+For development and testing:
 
 ```powershell
 pip install -r requirements-dev.txt
 ```
 
-To run the API only, without pytest and httpx:
+For API runtime only:
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-`requirements.txt` pins exact versions. The versions of openai, pandas, numpy, faiss-cpu, fastapi,
-uvicorn and pytest are the ones from the last verified run: openai 3.65.0, pandas 3.1.2, numpy 2.4.6,
-faiss-cpu 1.16.1, fastapi 0.165.2, uvicorn 0.55.0, pytest 9.2.0. Re-run the tests after changing any pin.
+The dependency files pin package versions. The last verified run reported these versions:
 
-FAISS on Windows: the package is `faiss-cpu`. In the verified run pip installed a prebuilt wheel
-(`cp311`, `win_amd64`), so no compiler was needed. Other Python versions, architectures or platforms
-are untested. The code uses CPU search only (`IndexFlatIP`, exact search over about 8.7K vectors).
+| Package | Version |
+|:--------|:--------|
+| `openai` | `3.65.0` |
+| `pandas` | `3.1.2` |
+| `numpy` | `2.4.6` |
+| `faiss-cpu` | `1.16.1` |
+| `fastapi` | `0.165.2` |
+| `uvicorn` | `0.55.0` |
+| `pytest` | `9.2.0` |
 
-## 3. Azure sign-in
+Re-run the test suite after changing dependency pins.
 
-The code uses `DefaultAzureCredential`. In local development it picks up your Azure CLI login. No keys
-are used or stored.
+**FAISS on Windows:** the dependency is `faiss-cpu`. The verified Python 3.11 Windows x64 installation used a prebuilt wheel (`cp311`, `win_amd64`), so no compiler was needed. Other Python versions, CPU architectures, and platforms have not been verified. The implementation uses CPU-only `IndexFlatIP` exact search over approximately 8.7K vectors.
 
-```powershell
-az login
-az account show --query "{user:user.name, subscriptionId:id, sub:name}" -o json
-```
+### 3. Sign in to Azure
 
-Required subscription: "Azure for Students", ID `(omitted)`. A second
-subscription with the same name exists (`(omitted)`) and is not used. If `az account show` reports the
-wrong one, `az account set --subscription <id>` is the standard Azure CLI command to switch. It was not
-needed in the verified setup.
+Complete the [Azure sign-in](#azure-sign-in-and-access) steps before downloading protected data or running Azure-gated tests.
 
-Required access for the signed-in user:
+---
 
-- Role "Cognitive Services OpenAI User" on the Foundry resource `aif-curelytics-2026`.
-- Read access to the ADLS account `usfdata2026`, filesystem `drugsafetyplatform`.
+## 📦 Load Data & Evaluation Baseline
 
-## 4. Settings
+### 1. Download the evaluation baseline
 
-`.env.example` lists the 6 settings. `config.py` has the same defaults, so a `.env` file is optional.
-
-| Variable | Default | Used by |
-|---|---|---|
-| AZURE_OPENAI_ENDPOINT | https://aif-curelytics-2026.openai.azure.com | embeddings |
-| AZURE_OPENAI_API_VERSION | 2024-10-21 | embeddings |
-| EMBED_DEPLOYMENT | text-embedding-3-small | embeddings (1536 dimensions, matches the FAISS index) |
-| CHAT_DEPLOYMENT | gpt-4.1-mini | not used by the current code |
-| ADLS_ACCOUNT | usfdata2026 | storage |
-| ADLS_FILESYSTEM | drugsafetyplatform | storage |
-
-To override a value, copy the template and edit it:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-`config.py` reads `.env` from the repo root. Real environment variables take precedence over `.env`.
-Put only non-secret values there. This README does not confirm that `.env` is covered by your ignore
-rules, so check that before using version control.
-
-## 5. Download the evaluation baseline
+Run from the repository root with the virtual environment active:
 
 ```powershell
 python -m rag.app.storage
 ```
 
-This lists `rag/` in ADLS and downloads 5 evaluation files to `rag/cache/evaluation/drug_labels_aoai/`,
-checking each SHA-256 against its meta file:
+The command lists `rag/` in ADLS and downloads five evaluation files to `rag/cache/evaluation/drug_labels_aoai/`, validating each file's SHA-256 against its metadata file.
 
-- `meta.json`, `cases.json`, `results_v1.json` (baseline v1)
-- `meta_v2.json`, `results_v2.json` (baseline v2, the active baseline used by the tests)
+| File | Purpose |
+|:-----|:--------|
+| `meta.json` | Baseline v1 metadata |
+| `cases.json` | Evaluation cases |
+| `results_v1.json` | Baseline v1 answers |
+| `meta_v2.json` | Baseline v2 metadata |
+| `results_v2.json` | Active baseline used by the tests |
 
-The command ends with `OK`. Existing local files are never overwritten. The tests fail at import with
-`FileNotFoundError` if these files are missing.
+The command should finish with `OK`. Existing local files are not overwritten. Tests fail during import with `FileNotFoundError` if required baseline files are missing.
 
-The label, FAERS and index data are downloaded on first load, not by the command above:
+### 2. Load labels, FAERS data, and the FAISS index
 
 ```powershell
 python -m rag.app.data
 ```
 
-Expected output includes `chunks: 8696 | index vectors: 8696`, `sections: 951 | usable: 570`,
-`n_reports matches Colab: True` and `OK`. The first run downloads the data files into `rag/cache/`
-(for example the 51 MB FAISS index) and reads the 107 MB FAERS fact table into memory once to compute
-`rag/cache/derived/n_reports.json`. Later runs use the cache.
+The last verified output included:
 
-## 6. Run the API
+```text
+chunks: 8696 | index vectors: 8696
+sections: 951 | usable: 570
+n_reports matches Colab: True
+OK
+```
 
-Run from the repo root with the venv active:
+On first load, the application downloads the source data into `rag/cache/`. This includes an approximately 51 MB FAISS index. It also reads an approximately 107 MB FAERS fact table into memory once to calculate `rag/cache/derived/n_reports.json`. Later executions reuse the local cache.
+
+---
+
+## 🚀 Run the API
+
+Start the service from the repository root with the virtual environment active:
 
 ```powershell
 python -m uvicorn rag.app.api:app --port 8000
 ```
 
-Wait for `Application startup complete.` Data loads once at startup. Keep this terminal open.
+Wait for `Application startup complete.` Data is loaded once during startup. Keep this terminal open while using the API.
 
-- Health check: http://127.0.0.1:8000/health returns `status: ok`, `data_loaded: true`.
-  It makes no Azure call.
-- Swagger UI: http://127.0.0.1:8000/docs. This is the FastAPI default and has not been opened in this
-  project. If it does not load, use the PowerShell calls below.
+### Available endpoints
 
-`POST /ask` takes `{"question": "..."}` (1 to 500 characters after trimming) and returns
-`{"question", "route", "answer"}`. `route` is one of `ok`, `refuse_unknown_drug`, `no_drug`, `pure_oos`.
-Invalid input returns 422. If the data did not load, or Azure is unreachable for a question that needs
-an embedding, `/ask` returns 503. Refusals still work without Azure.
+| Method | Endpoint | Purpose |
+|:------:|:---------|:--------|
+| `GET` | `/health` | Service and data-load health check |
+| `POST` | `/ask` | Ask a drug-safety question |
+| `GET` | `/docs` | FastAPI's generated Swagger UI |
 
-Verified smoke test from a second PowerShell window:
+Health check: <http://127.0.0.1:8000/health>
+
+Expected successful response indicates `status: ok` and `data_loaded: true`. The health check does not call Azure.
+
+Swagger UI: <http://127.0.0.1:8000/docs>. This is the FastAPI default interface; it had not been opened during the documented project verification. Use the PowerShell request below if needed.
+
+### `POST /ask` contract
+
+Request body:
+
+```json
+{
+  "question": "Does lisinopril cause cough?"
+}
+```
+
+The `question` must contain 1–500 characters after trimming.
+
+Response shape:
+
+```json
+{
+  "question": "Does lisinopril cause cough?",
+  "route": "ok",
+  "answer": "..."
+}
+```
+
+`route` is one of:
+
+| Route | Meaning |
+|:------|:--------|
+| `ok` | Question accepted for the normal answer workflow |
+| `refuse_unknown_drug` | Drug is not in the supported coverage |
+| `no_drug` | No supported drug was identified |
+| `pure_oos` | Request is outside the service's supported scope |
+
+### HTTP behavior
+
+| Status | Behavior |
+|:------:|:---------|
+| `200` | Request processed; inspect `route` to distinguish normal answers and refusals. |
+| `422` | Invalid request input, including an empty or out-of-range question. |
+| `503` | Data did not load, or Azure is unavailable for a request requiring an embedding. |
+
+Refusal paths are local and can still work when Azure is unavailable.
+
+### Smoke test from a second PowerShell window
 
 ```powershell
 Set-Location "<path to your clone of drug-safety-intelligence>"
@@ -194,22 +341,27 @@ $r.route
 $r.answer
 ```
 
-Stop the server with Ctrl+C.
+Stop the API with **Ctrl+C** in the server terminal.
 
-## 7. Tests
+---
 
-The tests need the dev dependencies (`pip install -r requirements-dev.txt`, step 2).
+## 🧪 Testing
 
-Offline tests make no Azure OpenAI call. They still need the cache from step 5, which is downloaded from
-ADLS if missing, so run `az login` first.
+Install the development dependencies first (`pip install -r requirements-dev.txt`). Tests use the downloaded cache from the previous section. Offline tests make no Azure OpenAI embedding calls, but the required cache must exist; sign in with `az login` first so missing files can be downloaded from ADLS.
+
+### Offline test suite
 
 ```powershell
 python -m pytest -q
 ```
 
-Verified result: 55 passed, 30 skipped.
+Last recorded result: **55 passed, 30 skipped**.
 
-Azure-gated tests embed queries through Azure OpenAI and need a valid `az login`:
+### Azure-gated test suite
+
+These tests create query embeddings through Azure OpenAI and require a valid Azure CLI login and the required resource permissions.
+
+Run the following commands **separately**:
 
 ```powershell
 $env:RUN_AZURE_TESTS = "1"
@@ -217,30 +369,38 @@ python -m pytest -q
 Remove-Item Env:RUN_AZURE_TESTS
 ```
 
-Verified result: 85 passed. Run the three lines separately. Pasted on one line, `Remove-Item` fails
-with a parameter error.
+Last recorded result: **85 passed**. Do not paste all three lines as one command; the environment-variable cleanup command can fail when executed as part of a single pasted line.
 
-Baseline files are never edited. A deliberate change in answer text gets a new results file
-(v1 -> v2 is the example) and a new meta file.
+### Regression-baseline policy
 
-## Current limitations
+Baseline files are treated as immutable test references. When answer text changes intentionally, create a new results file and matching metadata file rather than editing the existing baseline in place. The existing v1 → v2 pair demonstrates this process.
 
-- Managed identity is untested. Only a local Azure CLI login has been used. A deployed app would need
-  its identity to hold "Cognitive Services OpenAI User" on `aif-curelytics-2026` and read access to ADLS.
-- No deployment setup exists in this repo (no container or hosting configuration).
-- No UC5/UC6 analytical outputs exist anywhere, so section 3 of every answer is a fixed "not available" line.
-- Coverage is limited to 8 drugs. The label data holds adverse-reactions sections only. Questions about
-  dosing, interactions, contraindications, boxed warnings or pregnancy are refused or noted as unanswered.
-- Label tables are flattened in the source text, so column headings and markers can be missing. Generic
-  questions return a table excerpt that can end mid-sentence.
-- FAERS figures use the primary suspect drug and are co-occurrence only. Combination products are
-  reported separately in a different unit.
-- The API has no authentication, no CORS configuration and does not log question text.
-- Data loads fully into memory at startup. Startup time and memory use have not been measured.
-- The `gpt-4.1-mini` deployment is marked Legacy and its retirement date has not been checked. It is
-  not used by the current code.
-- The failure cleanup in `storage.upload_new_verified` has not been exercised against a real failure.
-- Pins for packages not listed in the verified run (azure-identity, azure-core,
-  azure-storage-file-datalake, pyarrow, pydantic, python-dotenv, httpx) come from a Linux install resolved
-  on 2026-12-07. The full test suite has not been re-run with the pinned set. Run it once and update the
-  "Last checked" line at the top.
+---
+
+## ⚠️ Limitations & Responsible Use
+
+- **Limited coverage:** only the eight listed drugs are covered. FDA label content is limited to adverse-reactions sections.
+- **Out-of-scope questions:** dosing, interactions, contraindications, boxed warnings, and pregnancy-related questions are refused or identified as unanswered.
+- **No UC5/UC6 results:** no UC5/UC6 analytical output is currently available; the answer's third section is a fixed unavailability message.
+- **FAERS interpretation:** report counts use the primary suspect drug and describe co-occurrence only. They are not incidence rates, risk estimates, or causal evidence. Combination products are reported separately using a different unit.
+- **Label formatting:** source label tables are flattened. Column headings and markers may be missing, and generic questions may return excerpts that end mid-sentence.
+- **No clinical decision support:** do not use the service for diagnosis, treatment selection, or individual patient decisions. Expert review is required for pharmacovigilance interpretation.
+- **No API authentication:** the API currently has no authentication or CORS configuration. Do not expose it publicly without an appropriate security design.
+- **Question logging:** the current API does not log question text.
+- **Memory footprint:** source data is loaded into memory at startup. Startup time and memory use have not been measured.
+- **Managed identity:** only local Azure CLI authentication has been verified. A deployed workload would need an identity with Cognitive Services OpenAI User on `aif-curelytics-2026` and read access to the ADLS filesystem.
+- **Deployment:** this repository has no container or hosting configuration for this service.
+- **Legacy chat deployment setting:** `gpt-4.1-mini` is marked Legacy, and its retirement date has not been checked. It is not called by the current code.
+- **Upload failure cleanup:** the failure cleanup path in `storage.upload_new_verified` has not been exercised against a real failure.
+
+### Current verification notes
+
+The README's original verification note recorded 85 passing tests with Azure tests enabled against the repository state of **6 December 2026**. It also recorded that pins for `azure-identity`, `azure-core`, `azure-storage-file-datalake`, `pyarrow`, `pydantic`, `python-dotenv`, and `httpx` were resolved from a Linux install on **7 December 2026**, and that the full test suite had not yet been re-run with that complete pinned set. Re-run the complete suite with the committed pins and update this note when new verified results are available.
+
+---
+
+<div align="center">
+
+<sub>Evidence-grounded retrieval · Public FDA sources · FAERS observations are descriptive, not causal · Every answer ends with “This is not medical advice.”</sub>
+
+</div>
